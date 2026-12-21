@@ -1,11 +1,11 @@
-// Small fetch wrapper. The token lives only in memory (React state), never in localStorage,
-// so a page reload logs you out and no script can read a stored token later.
-export async function api(path, { token, method = 'GET', body } = {}) {
+// Small fetch wrapper: JSON in and out, Bearer token, our error format turned into an Error with the server's message.
+export async function api(path, { token, method = 'GET', body, headers = {} } = {}) {
   const res = await fetch(path, {
     method,
     headers: {
       'content-type': 'application/json',
       ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -17,8 +17,10 @@ export async function api(path, { token, method = 'GET', body } = {}) {
     json = null;
   }
   if (!res.ok) {
-    const message = json?.error?.message || `HTTP ${res.status}`;
-    throw new Error(message);
+    const error = new Error(json?.error?.message || `HTTP ${res.status}`);
+    error.code = json?.error?.code;
+    error.status = res.status;
+    throw error;
   }
   return json;
 }

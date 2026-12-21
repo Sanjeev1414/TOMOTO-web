@@ -46,6 +46,12 @@ public class OrderController {
                 .body(mapper.toResponse(result.order()));
     }
 
+    @GetMapping("/mine")
+    @Operation(summary = "My orders (customer), newest first, with restaurant name and item summary")
+    public Map<String, List<Map<String, Object>>> mine(CurrentUser user) {
+        return Map.of("orders", orderService.myOrders(user));
+    }
+
     @GetMapping("/{orderId}")
     @Operation(summary = "Get one order (its customer, restaurant, rider, or an admin)")
     public OrderResponse get(@PathVariable UUID orderId, CurrentUser user) {

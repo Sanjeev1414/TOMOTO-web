@@ -35,6 +35,10 @@ public class OrderMapper {
         return json.writeValueAsString(items);
     }
 
+    public List<ItemLine> itemsFromJson(String itemsJson) {
+        return json.readValue(itemsJson, ITEM_LIST);
+    }
+
     public OrderResponse toResponse(Order o) {
         GeoPoint riderPos = o.riderId() != null && !o.status().isTerminal() ? locations.position(o.riderId()) : null;
         Eta eta = EtaCalculator.estimate(EtaCalculator.EtaInput.of(o), riderPos, clock.instant());
