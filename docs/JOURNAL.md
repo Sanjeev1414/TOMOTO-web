@@ -75,3 +75,8 @@ AI assistant used: Claude (Claude Code) to write most of the code; every change 
 - Ops-page CSS used bare element selectors (`header`, `h1`, `button`), which leaked into the customer app (red headings, broken mobile header). Fixed by scoping ops styles under `.app`.
 - The profile-setup screen rendered outside the theme wrapper, so CSS variables were undefined (no card, no button colour). Fixed by adding it to the theme scope.
 - Mobile header was wider than the screen (the search input's default width), which also pushed the fixed bottom tab bar out of view. Fixed with `min-width: 0` and `overflow-x: clip`.
+
+### AI was wrong: region on a Render static site
+- **Found:** Render Blueprint screen for TOMOTA-APP: "services[0] static sites cannot have a region".
+- **Cause:** the AI copied `region: singapore` from the web service into the static-site blueprint; static sites are served from Render's global CDN and take no region.
+- **Fix:** removed the line from `frontend/render.yaml`.
