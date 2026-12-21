@@ -24,7 +24,7 @@ class DelayClassifierTest {
         GeoPoint pickup = new GeoPoint(12.97, 77.59);
         return new Order(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), rider, status, BigDecimal.TEN, paid,
                 "[]", pickup, pickup.offsetMeters(2000, 0), 15, null, false, "h", created, paidAt, accepted, ready, null,
-                assigned, pickedUp, null, null);
+                assigned, pickedUp, null, null, null);
     }
 
     private static Instant ago(long minutes) {

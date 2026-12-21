@@ -62,7 +62,41 @@ export function Header({ user, address, search, onSearch, cartCount = 0, onLogou
   );
 }
 
-/** Phones: a fixed bottom tab bar with the 5 main destinations (desktop uses the top navigation). */
+/** Desktop sidebar (icons only on tablets). Phones use the bottom tab bar instead. */
+export function Sidebar({ path, cartCount = 0, onLogout }) {
+  return (
+    <aside className="c-sidebar">
+      <nav>
+        {NAV.map(item => (
+          <button key={item.path} className={isActive(item, path) ? 'on' : ''} onClick={() => navigate(item.path)} title={item.label}>
+            <span className="c-nav-icon">{item.icon}</span>
+            <span className="c-nav-text">{item.label}</span>
+            {item.path === '/cart' && cartCount > 0 && <span className="c-badge">{cartCount}</span>}
+          </button>
+        ))}
+      </nav>
+      <div className="c-sidebar-promo">
+        <b>🎉 50% OFF</b>
+        <small>on your first order with WELCOME50</small>
+      </div>
+      <button className="c-sidebar-logout" onClick={onLogout} title="Logout">
+        <span className="c-nav-icon">↩</span><span className="c-nav-text">Logout</span>
+      </button>
+    </aside>
+  );
+}
+
+/** Simple header for screens before the main app (profile setup). */
+export function MiniHeader({ onLogout }) {
+  return (
+    <header className="c-header">
+      <span className="c-logo"><span>🍅</span> Tomato</span>
+      <button className="c-link c-push-right" onClick={onLogout}>Logout</button>
+    </header>
+  );
+}
+
+/** Phones: a fixed bottom tab bar with the 5 main destinations. */
 export function BottomNav({ path, cartCount = 0 }) {
   const tabs = NAV.filter(n => n.path !== '/help');
   return (

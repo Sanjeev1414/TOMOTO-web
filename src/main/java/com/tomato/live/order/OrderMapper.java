@@ -44,7 +44,8 @@ public class OrderMapper {
                 json.readValue(o.itemsJson(), ITEM_LIST),
                 latLng(o.pickup()), latLng(o.drop()), latLng(riderPos), eta,
                 o.createdAt(), o.paidAt(), o.acceptedAt(), o.readyAt(), o.firstOfferAt(),
-                o.assignedAt(), o.pickedUpAt(), o.deliveredAt(), o.cancelledAt());
+                o.assignedAt(), o.pickedUpAt(), o.deliveredAt(), o.cancelledAt(),
+                o.bill().subtotal(), o.bill().discount(), o.bill().deliveryFee(), o.bill().taxes(), o.bill().couponCode());
     }
 
     private static LatLng latLng(GeoPoint p) {

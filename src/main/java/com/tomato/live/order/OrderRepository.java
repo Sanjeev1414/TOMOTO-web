@@ -20,7 +20,7 @@ public class OrderRepository {
 
     public record NewOrder(UUID id, UUID customerId, UUID restaurantId, BigDecimal total, String itemsJson,
                            GeoPoint pickup, GeoPoint drop, int prepMinutes, UUID batchId, boolean demo,
-                           String idempotencyKey, String requestHash) {
+                           String idempotencyKey, String requestHash, Order.Bill bill) {
     }
 
     public record OrderEvent(String fromStatus, String toStatus, UUID actorId, String actorRole, String note,
@@ -42,9 +42,11 @@ public class OrderRepository {
         return jdbc.sql("""
                         INSERT INTO orders (id, customer_id, restaurant_id, status, total, items,
                                             pickup_lat, pickup_lng, drop_lat, drop_lng, prep_minutes, batch_id,
-                                            is_demo, idempotency_key, request_hash)
+                                            is_demo, idempotency_key, request_hash,
+                                            subtotal, discount, delivery_fee, taxes, coupon_code)
                         VALUES (:id, :customerId, :restaurantId, 'PLACED', :total, CAST(:items AS jsonb),
-                                :pickupLat, :pickupLng, :dropLat, :dropLng, :prep, :batchId, :demo, :key, :hash)
+                                :pickupLat, :pickupLng, :dropLat, :dropLng, :prep, :batchId, :demo, :key, :hash,
+                                :subtotal, :discount, :fee, :taxes, :coupon)
                         ON CONFLICT (customer_id, idempotency_key) DO NOTHING
                         RETURNING *""")
                 .param("id", o.id())
@@ -61,6 +63,11 @@ public class OrderRepository {
                 .param("demo", o.demo())
                 .param("key", o.idempotencyKey())
                 .param("hash", o.requestHash())
+                .param("subtotal", o.bill().subtotal())
+                .param("discount", o.bill().discount())
+                .param("fee", o.bill().deliveryFee())
+                .param("taxes", o.bill().taxes())
+                .param("coupon", o.bill().couponCode())
                 .query(this::map)
                 .optional();
     }
@@ -162,7 +169,22 @@ public class OrderRepository {
                 instant(rs, "assigned_at"),
                 instant(rs, "picked_up_at"),
                 instant(rs, "delivered_at"),
-                instant(rs, "cancelled_at"));
+                instant(rs, "cancelled_at"),
+                new Order.Bill(rs.getBigDecimal("subtotal") == null ? rs.getBigDecimal("total") : rs.getBigDecimal("subtotal"),
+                        rs.getBigDecimal("discount"), rs.getBigDecimal("delivery_fee"), rs.getBigDecimal("taxes"),
+                        rs.getString("coupon_code")));
+    }
+
+    /** Orders of one customer, newest first (for "My orders"). */
+    public List<Order> forCustomer(UUID customerId, int limit) {
+        return jdbc.sql("SELECT * FROM orders WHERE customer_id = :c ORDER BY created_at DESC LIMIT :n")
+                .param("c", customerId).param("n", limit).query(this::map).list();
+    }
+
+    /** Has this customer ever placed an order that was not cancelled? (first-order coupons) */
+    public boolean hasPreviousOrder(UUID customerId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM orders WHERE customer_id = :c AND status <> 'CANCELLED')")
+                .param("c", customerId).query(Boolean.class).single();
     }
 
     static Instant instant(ResultSet rs, String column) throws SQLException {

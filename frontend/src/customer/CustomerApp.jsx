@@ -4,13 +4,13 @@ import HomePage from './HomePage.jsx';
 import RestaurantPage from './RestaurantPage.jsx';
 import ProfilePage from './ProfilePage.jsx';
 import ProfileSetup from './ProfileSetup.jsx';
-import { BottomNav, EmptyState, Footer, Header } from './Layout.jsx';
+import { BottomNav, EmptyState, Footer, Header, MiniHeader, Sidebar } from './Layout.jsx';
 import { clearSession, loadSession, saveSession, updateSessionProfile } from './session.js';
 import { match, navigate, usePath } from './router.js';
 
 // The customer food app.
 // 1. not logged in -> login (phone + OTP)   2. profile incomplete -> profile setup   3. the app
-// Layout like common food apps: top navigation (desktop), bottom tab bar (phone), footer at the end.
+// Layout: header on top + sidebar (desktop; icons only on tablets), bottom tab bar on phones, footer at the end.
 export default function CustomerApp() {
   const [session, setSession] = useState(loadSession);
   const [search, setSearch] = useState('');
@@ -19,25 +19,33 @@ export default function CustomerApp() {
   if (!session) {
     return <LoginPage onLogin={login => { setSession(saveSession(login)); navigate('/'); }} />;
   }
-  if (!session.profileComplete) {
-    return <ProfileSetup token={session.token} initial={{ name: session.user.name }}
-                         onSaved={profile => { setSession(updateSessionProfile(session, profile)); navigate('/'); }} />;
-  }
-
   function logout() {
     clearSession();
     setSession(null);
     navigate('/login');
   }
 
+  if (!session.profileComplete) {
+    return (
+      <div className="c-app">
+        <MiniHeader onLogout={logout} />
+        <ProfileSetup token={session.token} initial={{ name: session.user.name }}
+                      onSaved={profile => { setSession(updateSessionProfile(session, profile)); navigate('/'); }} />
+      </div>
+    );
+  }
+
   const onProfileSaved = profile => setSession(updateSessionProfile(session, profile));
   return (
     <div className="c-app">
       <Header user={session.user} address={session.address} search={search} onSearch={setSearch} onLogout={logout} />
-      <main className="c-main">
-        <Page path={path} session={session} search={search} onLogout={logout} onProfileSaved={onProfileSaved} />
-        <Footer />
-      </main>
+      <div className="c-shell">
+        <Sidebar path={path} onLogout={logout} />
+        <main className="c-main">
+          <Page path={path} session={session} search={search} onLogout={logout} onProfileSaved={onProfileSaved} />
+          <Footer />
+        </main>
+      </div>
       <BottomNav path={path} />
     </div>
   );

@@ -99,7 +99,18 @@
 .c-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 11px 14px; }
 .c-menu button:hover { background: var(--c-brand-soft); color: var(--c-brand); }
 
-/* ---------- main ---------- */
+/* ---------- shell: sidebar + main ---------- */
+.c-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+.c-sidebar { position: sticky; top: var(--c-header-h); height: calc(100vh - var(--c-header-h)); display: flex; flex-direction: column; gap: 14px; padding: 18px 14px; border-right: 1px solid var(--c-line); background: #fff; }
+.c-sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+.c-sidebar nav button, .c-sidebar-logout { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0; border-radius: 12px; padding: 11px 12px; text-align: left; font-weight: 500; transition: background 0.15s, color 0.15s; }
+.c-sidebar nav button:hover, .c-sidebar-logout:hover { background: #f6f2ee; }
+.c-sidebar nav button.on { background: var(--c-brand-soft); color: var(--c-brand); font-weight: 700; }
+.c-sidebar nav button .c-badge { margin-left: auto; }
+.c-nav-icon { position: relative; width: 22px; text-align: center; }
+.c-sidebar-promo { margin-top: auto; padding: 14px; border-radius: 14px; background: linear-gradient(135deg, #fff6e5, #fdecea); display: flex; flex-direction: column; gap: 2px; }
+.c-sidebar-promo small { color: var(--c-muted); }
+.c-sidebar-logout { color: var(--c-muted); }
 .c-main { min-width: 0; display: flex; flex-direction: column; min-height: calc(100vh - var(--c-header-h)); }
 
 /* ---------- pages ---------- */
@@ -276,6 +287,10 @@
 /* ---------- tablets: icon-only sidebar ---------- */
 @media (max-width: 1100px) {
   .c-top-nav button span:not(.c-badge) { display: none; }
+  .c-shell { grid-template-columns: 72px minmax(0, 1fr); }
+  .c-sidebar { padding: 18px 10px; }
+  .c-nav-text, .c-sidebar-promo { display: none; }
+  .c-sidebar nav button, .c-sidebar-logout { justify-content: center; }
   .c-footer-grid { grid-template-columns: 1fr 1fr; }
 }
 
@@ -297,6 +312,8 @@
   .c-location, .c-hide-sm { display: none; }
   .c-search { height: 38px; }
   .c-top-nav { display: none; }
+  .c-shell { grid-template-columns: minmax(0, 1fr); }
+  .c-sidebar { display: none; }
   .c-banners { grid-auto-columns: 82%; }
   .c-cuisines { gap: 14px; }
   .c-cuisine, .c-cuisine span { min-width: 68px; width: 68px; height: 68px; font-size: 2rem; }

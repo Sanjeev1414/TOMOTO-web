@@ -63,3 +63,15 @@ AI assistant used: Claude (Claude Code) to write most of the code; every change 
 
 ### AI was wrong: meaningless test metric
 - The first race test tracked "max orders a rider carries at once" on the client. Each simulated rider handles offers one at a time, so it could never exceed 1: it proved nothing. Removed; capacity is proven by the database checks (`/api/ops/invariants`, `load <> 0` after the run, and the `riderAtCapacityGetsNoMoreOffers` test).
+
+## 2026-12-21 (evening): customer app
+
+### Race caught by a test: checkout double tap
+- **Found:** `CartTest.checkoutPlacesOneOrderEvenOnADoubleTap` (5 parallel "Place order" taps, same Idempotency-Key): one order was created, but 4 taps got `400 CART_EMPTY` instead of the same order.
+- **Cause:** checkout looked for the key *before* taking the cart lock. All 5 saw "no order yet", queued on the lock; when the first committed it had emptied the cart, so the others failed.
+- **Fix:** take the cart lock first, then look for the key. Under READ COMMITTED each statement sees the latest commits, so the waiting taps find the committed order and return it. Never two orders, and every tap gets the same answer.
+
+### Design bugs found by screenshots (headless Edge)
+- Ops-page CSS used bare element selectors (`header`, `h1`, `button`), which leaked into the customer app (red headings, broken mobile header). Fixed by scoping ops styles under `.app`.
+- The profile-setup screen rendered outside the theme wrapper, so CSS variables were undefined (no card, no button colour). Fixed by adding it to the theme scope.
+- Mobile header was wider than the screen (the search input's default width), which also pushed the fixed bottom tab bar out of view. Fixed with `min-width: 0` and `overflow-x: clip`.

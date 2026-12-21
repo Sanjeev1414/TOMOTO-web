@@ -83,13 +83,39 @@ public class OrderService {
 
         var inserted = orders.insertIfKeyUnused(new OrderRepository.NewOrder(UUID.randomUUID(), customer.id(),
                 restaurant.id(), total, mapper.itemsToJson(lines), restaurant.location(), drop,
-                restaurant.prepMinutes(), customerRow.batchId(), restaurant.demo(), idempotencyKey, hash));
+                restaurant.prepMinutes(), customerRow.batchId(), restaurant.demo(), idempotencyKey, hash,
+                new Order.Bill(total, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null)));
         if (inserted.isEmpty()) {
             // Lost the race to a parallel request with the same key: it has committed by now.
             return replay(orders.findByCustomerAndKey(customer.id(), idempotencyKey).orElseThrow(), hash);
         }
         Order order = inserted.get();
         orders.insertEvent(order.id(), null, OrderStatus.PLACED.name(), customer.id(), Role.CUSTOMER, null);
+        tracking.publishAfterCommit(TrackingEvent.status(order.id(), OrderStatus.PLACED.name(), null, clock.instant()));
+        return new CreateResult(order, true);
+    }
+
+    /**
+     * Checkout from the cart. Called by CartService inside ITS transaction (cart row locked).
+     * Same table, same idempotency key rule, same PLACED event and tracking publish as create().
+     * A repeated key returns the original order (the cart is already empty by then, so no body check).
+     */
+    public CreateResult placeFromCart(CurrentUser customer, String idempotencyKey, Restaurant restaurant,
+                                      List<ItemLine> lines, Order.Bill bill, BigDecimal total, GeoPoint drop) {
+        if (idempotencyKey == null || !IDEMPOTENCY_KEY.matcher(idempotencyKey).matches()) {
+            throw ApiException.badRequest("IDEMPOTENCY_KEY_REQUIRED", "Idempotency-Key header must be 1-128 printable characters");
+        }
+        var existing = orders.findByCustomerAndKey(customer.id(), idempotencyKey);
+        if (existing.isPresent()) {
+            return new CreateResult(existing.get(), false);
+        }
+        var customerRow = users.findById(customer.id()).orElseThrow();
+        Order order = orders.insertIfKeyUnused(new OrderRepository.NewOrder(UUID.randomUUID(), customer.id(),
+                        restaurant.id(), total, mapper.itemsToJson(lines), restaurant.location(), drop,
+                        restaurant.prepMinutes(), customerRow.batchId(), restaurant.demo(), idempotencyKey,
+                        "cart:" + idempotencyKey, bill))
+                .orElseThrow(() -> ApiException.conflict("CONFLICT", "Order with this key is being created"));
+        orders.insertEvent(order.id(), null, OrderStatus.PLACED.name(), customer.id(), Role.CUSTOMER, "from cart");
         tracking.publishAfterCommit(TrackingEvent.status(order.id(), OrderStatus.PLACED.name(), null, clock.instant()));
         return new CreateResult(order, true);
     }

@@ -68,6 +68,15 @@ public class RestaurantRepository {
                 .optional();
     }
 
+    /** Display bits for the cart and order screens. */
+    public record CatalogRef(String emoji, String area) {
+    }
+
+    public CatalogRef catalogRef(UUID restaurantId) {
+        return jdbc.sql("SELECT emoji, area FROM restaurants WHERE id = :id").param("id", restaurantId)
+                .query((rs, n) -> new CatalogRef(rs.getString("emoji"), rs.getString("area"))).single();
+    }
+
     /** Orderable items only (available = true), in menu order. */
     public List<MenuItem> menu(UUID restaurantId) {
         return jdbc.sql("SELECT id, name, price FROM menu_items WHERE restaurant_id = :id AND available ORDER BY sort_order, name")
