@@ -1,0 +1,20 @@
+# Render Blueprint for the MOBILE APP repo (static site).
+# The backend (TOMOTO-web) must be deployed first; put its URL in VITE_API_BASE.
+services:
+  - type: web
+    name: tomoto-app
+    runtime: static
+    region: singapore
+    buildCommand: npm ci && npm run build:app
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_BASE
+        sync: false            # e.g. https://tomoto.onrender.com
+    routes:
+      - type: rewrite          # single-page app: every path serves index.html
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN

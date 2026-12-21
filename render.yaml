@@ -2,7 +2,7 @@
 # Postgres is on Neon (free); paste its connection string into DATABASE_URL in the Render dashboard.
 services:
   - type: web
-    name: tomato-live
+    name: tomoto
     runtime: docker
     region: singapore
     plan: free
