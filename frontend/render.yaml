@@ -1,10 +1,10 @@
 # Render Blueprint for the MOBILE APP repo (static site).
 # The backend (TOMOTO-web) must be deployed first; put its URL in VITE_API_BASE.
+# No region: static sites are served from Render's global CDN.
 services:
   - type: web
     name: tomoto-app
     runtime: static
-    region: singapore
     buildCommand: npm ci && npm run build:app
     staticPublishPath: ./dist
     envVars:
