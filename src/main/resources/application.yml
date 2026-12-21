@@ -67,6 +67,11 @@ app:
     support-per-minute: 20
     auth-per-minute-per-ip: 30
     public-per-minute-per-ip: 300
+  otp:
+    dev-mode: ${OTP_DEV_MODE:false}
+    ttl-seconds: 300
+    resend-seconds: 30
+    max-attempts: 5
   llm:
     api-key: ${LLM_API_KEY:}
     model: ${LLM_MODEL:claude-opus-5-5}

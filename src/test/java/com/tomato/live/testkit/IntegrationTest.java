@@ -26,7 +26,9 @@ import tools.jackson.databind.ObjectMapper;
         "app.db-pool-size=24",
         "app.llm.timeout-ms=1500",
         "app.rate-limit.per-minute=100000",
-        "app.rate-limit.public-per-minute-per-ip=100000"
+        "app.rate-limit.public-per-minute-per-ip=100000",
+        "app.rate-limit.auth-per-minute-per-ip=100000",
+        "app.otp.dev-mode=true"
 })
 @Import(TestBeans.class)
 public abstract class IntegrationTest {
@@ -64,7 +66,7 @@ public abstract class IntegrationTest {
         worker.stop();
         try {
             jdbc.sql("""
-                    TRUNCATE dispatch_decisions, dispatch_jobs, payment_events, offers, order_events, orders,
+                    TRUNCATE otp_codes, dispatch_decisions, dispatch_jobs, payment_events, offers, order_events, orders,
                              menu_items, riders, restaurants, users CASCADE""").update();
             redis.execute(connection -> {
                 connection.serverCommands().flushDb();
