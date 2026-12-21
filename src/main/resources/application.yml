@@ -23,6 +23,8 @@ server:
   port: ${PORT:8080}
   shutdown: graceful
   forward-headers-strategy: framework
+  mime-mappings:
+    webmanifest: application/manifest+json
   tomcat:
     accept-count: 1000   # queue for connection bursts (default 100 refused some under a 400-client burst)
 

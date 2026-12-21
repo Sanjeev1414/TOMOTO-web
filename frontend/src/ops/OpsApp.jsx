@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { api } from './api.js';
+import { api } from '../api.js';
 import OpsView from './OpsView.jsx';
 import TrackView from './TrackView.jsx';
 import SupportView from './SupportView.jsx';
 
-export default function App() {
+export default function OpsApp() {
   const [tab, setTab] = useState('ops');
   const [adminToken, setAdminToken] = useState('');
   const [email, setEmail] = useState('admin@tomato.local');

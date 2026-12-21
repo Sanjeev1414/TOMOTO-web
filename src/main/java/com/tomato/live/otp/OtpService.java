@@ -10,6 +10,7 @@ import com.tomato.live.otp.OtpDtos.LoginResult;
 import com.tomato.live.otp.OtpDtos.OtpSent;
 import com.tomato.live.otp.OtpDtos.OtpVerify;
 import com.tomato.live.otp.OtpRepository.OtpRow;
+import com.tomato.live.profile.ProfileRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -54,6 +55,7 @@ public class OtpService {
 
     private final OtpRepository otps;
     private final UserRepository users;
+    private final ProfileRepository profiles;
     private final JwtService jwt;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -61,10 +63,11 @@ public class OtpService {
     private final byte[] hmacKey;
     private final SecureRandom random = new SecureRandom();
 
-    public OtpService(OtpRepository otps, UserRepository users, JwtService jwt, TransactionTemplate tx, Clock clock,
-                      AppProperties props) {
+    public OtpService(OtpRepository otps, UserRepository users, ProfileRepository profiles, JwtService jwt,
+                      TransactionTemplate tx, Clock clock, AppProperties props) {
         this.otps = otps;
         this.users = users;
+        this.profiles = profiles;
         this.jwt = jwt;
         this.tx = tx;
         this.clock = clock;
@@ -104,7 +107,8 @@ public class OtpService {
         Success s = (Success) outcome;
         UserRow u = s.user();
         return new LoginResult(u.id(), u.role().name().toLowerCase(Locale.ROOT), u.name(), u.phone(),
-                jwt.issue(u.id(), u.role(), AuthService.TOKEN_TTL), AuthService.TOKEN_TTL.toSeconds(), s.newUser());
+                jwt.issue(u.id(), u.role(), AuthService.TOKEN_TTL), AuthService.TOKEN_TTL.toSeconds(), s.newUser(),
+                profiles.find(u.id()).map(p -> p.profileComplete()).orElse(false));
     }
 
     /** Runs inside one transaction with the OTP row locked. */

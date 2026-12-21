@@ -28,10 +28,8 @@ public final class OtpDtos {
             @Size(max = 100) String name) {
     }
 
+    /** profileComplete = false: the app shows the "complete your profile" screen before anything else. */
     public record LoginResult(UUID userId, String role, String name, String phone, String token,
-                              long expiresInSeconds, boolean newUser) {
-    }
-
-    public record Me(UUID id, String role, String name, String phone, String email) {
+                              long expiresInSeconds, boolean newUser, boolean profileComplete) {
     }
 }

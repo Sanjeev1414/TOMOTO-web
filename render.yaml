@@ -21,6 +21,8 @@ services:
         value: whsec_aiopen_r2_test
       - key: EVAL_ENABLED
         value: "true"
+      - key: OTP_DEV_MODE
+        value: "true"
       - key: ADMIN_EMAIL
         value: admin@tomato.local
       - key: ADMIN_PASSWORD

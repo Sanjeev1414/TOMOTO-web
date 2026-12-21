@@ -44,7 +44,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/health", "/docs", "/docs/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/auth/**", "/api/payments/webhook", "/api/eval/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/ops/invariants", "/api/restaurants", "/api/restaurants/*",
+                        .requestMatchers(HttpMethod.GET, "/api/ops/invariants", "/api/areas", "/api/restaurants", "/api/restaurants/*",
                                 "/api/restaurants/*/menu").permitAll()
                         .requestMatchers("/api/ops/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/orders").hasRole("CUSTOMER")
