@@ -1,0 +1,65 @@
+# Journal
+
+What broke, how we found it, how we fixed it, and where the AI assistant was wrong.
+AI assistant used: Claude (Claude Code) to write most of the code; every change was compiled and tested.
+
+## 2026-12-21
+
+### Environment: no Docker, Java 17 only
+- **Found:** `docker` not installed, only JDK 17, no Postgres/Redis.
+- **Fix:** portable JDK 21, PostgreSQL 16 and Redis 5 (Windows build) unzipped into `.tools/` (gitignored). The Postgres data folder lives in `%LOCALAPPDATA%` because OneDrive syncing can lock database files.
+- **Consequence:** tests use a real local Postgres/Redis instead of Testcontainers (DECISIONS #10).
+
+### AI was wrong: Spring Boot version string
+- **Broke:** `mvn dependency:resolve` failed: `spring-boot-starter-parent:pom:4.2.1.RELEASE` not found.
+- **Found:** reading the Maven error output.
+- **Cause:** the AI copied `4.2.1.RELEASE` from start.spring.io's metadata list; the real Maven version is `4.2.1` (the `.RELEASE` suffix was dropped years ago).
+- **Fix:** `<version>4.2.1</version>`.
+
+### AI was wrong: `Metrics.METERS`
+- **Broke:** compile error, `cannot find symbol Metrics.METERS`.
+- **Fix:** Redis has its own unit: `RedisGeoCommands.DistanceUnit.METERS`.
+
+### App did not start: `min(run_at)` on an empty queue
+- **Broke:** startup failed with `TypeMismatchDataAccessException: Result value is null`.
+- **Found:** application log, stack trace pointing at `DispatchJobRepository.nextRunAt`.
+- **Cause:** `SELECT min(run_at)` returns one row containing NULL when the table is empty; `.single()` rejects null.
+- **Fix:** `SELECT run_at ... ORDER BY run_at LIMIT 1` + `.optional()`. Bonus: it reads one entry of the index.
+
+### AI was wrong: casting the pipeline connection
+- **Broke:** `POST /api/eval/actors` returned 500: `ClassCastException: $Proxy cannot be cast to StringRedisConnection`.
+- **Found:** smoke test script against the running app, then the request id from the error JSON -> matching log line.
+- **Cause:** the AI assumed `StringRedisTemplate.executePipelined` hands the callback a `StringRedisConnection`; in this Spring Data Redis version it is a proxy.
+- **Fix:** wrap it: `new DefaultStringRedisConnection(connection)`.
+- **Second lesson from the same bug:** the Redis write ran *after commit*, so the actors were saved but the client got a 500. Fixes: eval writes Redis inside the request (a failure now rolls back cleanly), and `AfterCommit` logs failures instead of throwing, because the data is already committed.
+
+### Design bug caught before testing: SSE could miss an event
+- **Found:** code review of `TrackingHub.subscribe`: it read the order, *then* registered the connection. A status event published in between would be lost.
+- **Fix:** register first, then read the order, send the snapshot under the same lock; drop status events older than the snapshot (statuses only move forward).
+
+### Test JVM did not exit
+- **Found:** Surefire: "killing self fork JVM, 30 seconds after System.exit".
+- **Cause:** open SSE connections kept Tomcat's graceful shutdown waiting.
+- **Fix:** `TrackingHub.closeAll()` (`@PreDestroy`) completes every stream; `timeout-per-shutdown-phase: 10s`. Also matters for redeploys on Render.
+
+### Simulator: 298 of 300 delivered
+- **Found:** first 300-order simulator run ended with 2 orders still `PICKED_UP`.
+- **Investigation:** SQL on `order_events`: both had been picked up ~50 s before the simulator's hard stop; the server invariants were all zero.
+- **Cause:** the simulator's time limit, not the server. Riders carrying 2 orders deliver them one after the other, so the last trips take a while.
+- **Fix:** simulator waits longer (`minutes + 10 min` hard stop) and moves riders 20x real speed.
+
+### Flaky tests on the second full run (all were test-harness bugs, the app's invariants held)
+1. **Deadlock in test setup.** `TRUNCATE` in `@BeforeEach` deadlocked with a dispatch worker still finishing a job
+   left over from the previous test class (TRUNCATE locks tables one by one; the worker holds row locks across them).
+   Postgres detected it and killed one side. Fix: stop the workers during the reset, start them again after.
+2. **Wrong assumption in a test.** The decision-log test expected 2 candidates; eval actors are scattered ±2 km, so the
+   second rider was sometimes outside the first 3 km radius. Fix: dispatch tests move riders next to the restaurant first.
+3. **Connection refused under a burst.** The race test fired 300 order flows + 100 rider loops at the same instant;
+   Tomcat's default accept queue (100) refused some connections on Windows. Fixes: `server.tomcat.accept-count: 1000`,
+   and the test now runs order flows 32 at a time (closer to "300 orders in 2 minutes").
+4. **Noisy stop.** `DispatchWorker.stop()` interrupted threads in the middle of a Redis call. Now it sets a flag, wakes the
+   workers, lets each finish its transaction, and interrupts only after 5 s.
+- **Verified:** three full `mvn test` runs in a row, 83/83 each time.
+
+### AI was wrong: meaningless test metric
+- The first race test tracked "max orders a rider carries at once" on the client. Each simulated rider handles offers one at a time, so it could never exceed 1: it proved nothing. Removed; capacity is proven by the database checks (`/api/ops/invariants`, `load <> 0` after the run, and the `riderAtCapacityGetsNoMoreOffers` test).
