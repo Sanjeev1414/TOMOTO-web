@@ -1,0 +1,21 @@
+# Build output
+target/
+frontend/node_modules/
+frontend/dist/
+# The React build is copied here by the Dockerfile / npm run build; not committed.
+src/main/resources/static/
+
+# Local portable tools (JDK, Postgres, Redis binaries) - large, machine specific
+.tools/
+
+# Secrets: never commit
+.env
+*.env.local
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
