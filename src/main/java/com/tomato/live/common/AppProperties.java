@@ -35,7 +35,8 @@ public record AppProperties(
     public record RateLimit(int perMinute, int supportPerMinute, int authPerMinutePerIp, int publicPerMinutePerIp) {
     }
 
-    public record Llm(String apiKey, String model, long timeoutMs) {
+    /** provider: gemini | anthropic | auto (by key prefix). model: optional, each provider has a default. */
+    public record Llm(String provider, String apiKey, String model, long timeoutMs) {
         public boolean enabled() {
             return apiKey != null && !apiKey.isBlank();
         }

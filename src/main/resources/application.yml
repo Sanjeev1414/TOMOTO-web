@@ -76,6 +76,7 @@ app:
     resend-seconds: 30
     max-attempts: 5
   llm:
+    provider: ${LLM_PROVIDER:auto}
     api-key: ${LLM_API_KEY:}
-    model: ${LLM_MODEL:claude-opus-5-5}
+    model: ${LLM_MODEL:}
     timeout-ms: 8000

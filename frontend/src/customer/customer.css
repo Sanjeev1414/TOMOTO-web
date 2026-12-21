@@ -376,7 +376,7 @@
 .c-eta { display: flex; flex-direction: column; align-items: center; min-width: 96px; padding: 10px 14px; border-radius: 18px; background: var(--c-green); color: #fff; box-shadow: 0 10px 24px rgba(30, 158, 98, 0.3); }
 .c-eta b { font-family: "Poppins", "Inter", sans-serif; font-size: 2.1rem; line-height: 1; }
 .c-eta small { opacity: 0.85; font-size: 0.72rem; }
-.c-pay { max-width: 520px; }
+.c-pay { width: 100%; }
 .c-pay-opt { display: flex; align-items: center; gap: 10px; padding: 13px 14px; border: 1.5px solid var(--c-line); border-radius: 12px; margin-bottom: 8px; cursor: pointer; font-weight: 600; }
 .c-pay-opt.on { border-color: var(--c-brand); background: var(--c-brand-soft); }
 .c-pay-opt input { accent-color: var(--c-brand); }
@@ -469,7 +469,7 @@
 .c-wallets { display: grid; gap: 8px; margin-top: 10px; }
 
 /* ---------- wide screens: fill the space next to the sidebar (no empty side gaps) ---------- */
-.c-page { max-width: 1480px; margin: 0; padding-left: 32px; padding-right: 32px; }
+.c-page { max-width: 1720px; margin: 0; padding-left: 32px; padding-right: 32px; }
 .c-narrow-wide { max-width: 1040px; }
 .c-narrow { max-width: 720px; }
 .c-cart { max-width: 1240px; }
@@ -483,3 +483,18 @@
   .c-page { padding-left: 14px; padding-right: 14px; }
   .c-grid { grid-template-columns: 1fr; }
 }
+
+/* order page: wide left column, sticky summary on the right */
+.c-order-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 20px; align-items: start; }
+.c-order-left { min-width: 0; }
+.c-order-right { position: sticky; top: calc(var(--c-header-h) + 16px); }
+.c-order .c-stepper { margin: 0; }
+.c-track-map { height: 440px; }
+.c-done { display: flex; gap: 16px; align-items: center; }
+.c-done > span { font-size: 2.6rem; }
+.c-done h3 { margin: 0 !important; }
+@media (max-width: 1000px) {
+  .c-order-layout { grid-template-columns: 1fr; }
+  .c-order-right { position: static; }
+}
+@media (max-width: 760px) { .c-track-map { height: 300px; } }
