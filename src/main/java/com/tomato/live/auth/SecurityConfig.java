@@ -46,7 +46,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/api/payments/webhook", "/api/eval/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/ops/invariants", "/api/areas", "/api/restaurants", "/api/restaurants/*",
                                 "/api/restaurants/*/menu").permitAll()
-                        .requestMatchers("/api/ops/**").hasRole("ADMIN")
+                        .requestMatchers("/api/ops/**", "/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/orders").hasRole("CUSTOMER")
                         .requestMatchers("/api/cart", "/api/cart/**", "/api/coupons", "/api/payments/mock/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/riders/**").hasAnyRole("RIDER", "ADMIN")
