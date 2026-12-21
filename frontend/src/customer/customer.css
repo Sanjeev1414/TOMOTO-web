@@ -456,3 +456,30 @@
   .c-offer-card { flex-wrap: wrap; }
   .c-chat { height: calc(100vh - 230px); }
 }
+
+/* payment form */
+.c-pay-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+.c-pay-tabs button { border: 1.5px solid var(--c-line); background: #fff; border-radius: 12px; padding: 11px 6px; font-weight: 700; }
+.c-pay-tabs button.on { border-color: var(--c-brand); background: var(--c-brand-soft); color: var(--c-brand); }
+.c-pay-fields { animation: c-rise 0.3s ease both; }
+.c-card-num { position: relative; }
+.c-card-num .c-input { letter-spacing: 1.5px; font-variant-numeric: tabular-nums; }
+.c-brand-tag { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 0.75rem; font-weight: 800; color: var(--c-ink); background: #f6f2ee; padding: 4px 8px; border-radius: 6px; }
+.c-field-error { display: block; color: #b42318; font-size: 0.8rem; margin-top: 4px; }
+.c-wallets { display: grid; gap: 8px; margin-top: 10px; }
+
+/* ---------- wide screens: fill the space next to the sidebar (no empty side gaps) ---------- */
+.c-page { max-width: 1480px; margin: 0; padding-left: 32px; padding-right: 32px; }
+.c-narrow-wide { max-width: 1040px; }
+.c-narrow { max-width: 720px; }
+.c-cart { max-width: 1240px; }
+.c-banners { grid-auto-columns: minmax(300px, 1fr); }
+.c-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+@media (min-width: 1600px) {
+  .c-rest-art { height: 190px; }
+  .c-cuisines { gap: 30px; }
+}
+@media (max-width: 760px) {
+  .c-page { padding-left: 14px; padding-right: 14px; }
+  .c-grid { grid-template-columns: 1fr; }
+}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { navigate } from './router.js';
 import TrackMap from './TrackMap.jsx';
+import PaymentForm from './PaymentForm.jsx';
 
 const STEPS = [
   ['PLACED', 'Order placed', '🧾'],
@@ -21,7 +22,6 @@ export default function OrderPage({ id, token }) {
   const [order, setOrder] = useState(null);
   const [live, setLive] = useState(null);
   const [events, setEvents] = useState([]);
-  const [method, setMethod] = useState('upi');
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
 
@@ -81,19 +81,7 @@ export default function OrderPage({ id, token }) {
         )}
       </div>
 
-      {needsPayment && (
-        <section className="c-card c-pad-card c-pay c-rise">
-          <h3>Pay ₹{Number(order.total).toFixed(2)}</h3>
-          {[['upi', '📱', 'UPI (demo)'], ['card', '💳', 'Credit / debit card (demo)'], ['wallet', '👛', 'Wallet (demo)']].map(([v, ic, t]) => (
-            <label key={v} className={`c-pay-opt ${method === v ? 'on' : ''}`}>
-              <input type="radio" name="pay" checked={method === v} onChange={() => setMethod(v)} /> <span>{ic}</span> {t}
-            </label>
-          ))}
-          {error && <p className="c-error">{error}</p>}
-          <button className="c-btn c-btn-primary" onClick={pay} disabled={paying}>{paying ? 'Processing…' : `Pay ₹${Number(order.total).toFixed(0)}`}</button>
-          <p className="c-fine">Demo: a mock provider sends a signed payment webhook, verified exactly like a real one.</p>
-        </section>
-      )}
+      {needsPayment && <PaymentForm amount={order.total} busy={paying} error={error} onPay={pay} />}
 
       {status !== 'CANCELLED' && !needsPayment && (
         <div className="c-stepper">

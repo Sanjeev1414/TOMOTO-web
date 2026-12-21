@@ -24,7 +24,7 @@ public class WebConfig implements WebMvcConfigurer {
     /** Page URLs of the React app: serve index.html so a browser refresh does not give 404. */
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        for (String page : List.of("/login", "/ops", "/cart", "/orders", "/orders/{id}", "/r/{id}", "/offers", "/help", "/profile")) {
+        for (String page : List.of("/login", "/ops", "/admin", "/admin/{tab}", "/cart", "/orders", "/orders/{id}", "/r/{id}", "/offers", "/help", "/profile")) {
             registry.addViewController(page).setViewName("forward:/index.html");
         }
     }
