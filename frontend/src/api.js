@@ -22,9 +22,16 @@ export async function api(path, { token, method = 'GET', body, headers = {} } = 
     json = null;
   }
   if (!res.ok) {
-    const error = new Error(json?.error?.message || `HTTP ${res.status}`);
+    const error = new Error(json?.error?.message || `Server error (HTTP ${res.status})`);
     error.code = json?.error?.code;
     error.status = res.status;
+    throw error;
+  }
+  // Every API answer is JSON. Anything else (an empty body, an HTML page) means we did not reach the API,
+  // e.g. a deployed app built without VITE_API_BASE. Say so instead of failing later on "null".
+  if (json === null && res.status !== 204) {
+    const error = new Error('The app could not reach the Tomato server. Please try again in a moment.');
+    error.code = 'API_UNREACHABLE';
     throw error;
   }
   return json;
