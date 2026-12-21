@@ -18,6 +18,7 @@ fi
 
 export EVAL_ENABLED="${EVAL_ENABLED:-true}"
 export OTP_DEV_MODE="${OTP_DEV_MODE:-true}"
+export DEMO_MODE="${DEMO_MODE:-true}"
 export ADMIN_EMAIL="${ADMIN_EMAIL:-admin@tomato.local}"
 export ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin-pass-123}"
 export DATABASE_URL="${DATABASE_URL:-postgresql://postgres@localhost:5432/tomato}"

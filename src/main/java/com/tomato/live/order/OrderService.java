@@ -161,6 +161,30 @@ public class OrderService {
         return orders.findById(order.id()).orElseThrow();
     }
 
+    /** "My orders": 50 newest, item summary like "2 x Masala Dosa, 1 x Filter Coffee". */
+    public List<Map<String, Object>> myOrders(CurrentUser user) {
+        if (!user.is(Role.CUSTOMER)) {
+            throw ApiException.forbidden("Only customers have an order history");
+        }
+        return orders.cardsForCustomer(user.id(), 50).stream().map(c -> {
+            List<ItemLine> lines = mapper.itemsFromJson(c.itemsJson());
+            String summary = lines.stream().map(l -> l.quantity() + " x " + l.name())
+                    .reduce((a, b) -> a + ", " + b).orElse("");
+            Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("id", c.id());
+            row.put("status", c.status());
+            row.put("total", c.total());
+            row.put("paid", c.paid());
+            row.put("created_at", c.createdAt());
+            row.put("delivered_at", c.deliveredAt());
+            row.put("restaurant", Map.of("id", c.restaurantId(), "name", c.restaurantName(),
+                    "emoji", c.restaurantEmoji() == null ? "🍽️" : c.restaurantEmoji()));
+            row.put("item_summary", summary);
+            row.put("item_count", lines.stream().mapToInt(ItemLine::quantity).sum());
+            return row;
+        }).toList();
+    }
+
     public List<OrderRepository.OrderEvent> timeline(CurrentUser user, UUID orderId) {
         get(user, orderId);
         return orders.timeline(orderId);

@@ -175,6 +175,26 @@ public class OrderRepository {
                         rs.getString("coupon_code")));
     }
 
+    /** A row of the "My orders" list: one JOIN, no query per order. */
+    public record OrderCard(UUID id, String status, BigDecimal total, Instant createdAt, Instant deliveredAt,
+                            boolean paid, UUID restaurantId, String restaurantName, String restaurantEmoji,
+                            String itemsJson) {
+    }
+
+    public List<OrderCard> cardsForCustomer(UUID customerId, int limit) {
+        return jdbc.sql("""
+                        SELECT o.id, o.status, o.total, o.created_at, o.delivered_at, o.paid, o.restaurant_id,
+                               u.name AS restaurant_name, r.emoji, o.items
+                        FROM orders o JOIN restaurants r ON r.id = o.restaurant_id JOIN users u ON u.id = r.id
+                        WHERE o.customer_id = :c ORDER BY o.created_at DESC LIMIT :n""")
+                .param("c", customerId).param("n", limit)
+                .query((rs, n) -> new OrderCard(rs.getObject("id", UUID.class), rs.getString("status"),
+                        rs.getBigDecimal("total"), instant(rs, "created_at"), instant(rs, "delivered_at"),
+                        rs.getBoolean("paid"), rs.getObject("restaurant_id", UUID.class),
+                        rs.getString("restaurant_name"), rs.getString("emoji"), rs.getString("items")))
+                .list();
+    }
+
     /** Orders of one customer, newest first (for "My orders"). */
     public List<Order> forCustomer(UUID customerId, int limit) {
         return jdbc.sql("SELECT * FROM orders WHERE customer_id = :c ORDER BY created_at DESC LIMIT :n")

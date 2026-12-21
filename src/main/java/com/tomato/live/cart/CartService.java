@@ -12,6 +12,7 @@ import com.tomato.live.cart.CartRepository.CartRow;
 import com.tomato.live.cart.CartRepository.ItemRow;
 import com.tomato.live.common.ApiException;
 import com.tomato.live.common.GeoPoint;
+import com.tomato.live.demo.DemoAutomation;
 import com.tomato.live.order.Order;
 import com.tomato.live.order.OrderDtos.ItemLine;
 import com.tomato.live.order.OrderRepository;
@@ -43,9 +44,11 @@ public class CartService {
     private final ProfileRepository profiles;
     private final OrderRepository orders;
     private final OrderService orderService;
+    private final DemoAutomation demo;
 
     public CartService(CartRepository carts, RestaurantRepository restaurants, ProfileRepository profiles,
-                       OrderRepository orders, OrderService orderService) {
+                       OrderRepository orders, OrderService orderService, DemoAutomation demo) {
+        this.demo = demo;
         this.carts = carts;
         this.restaurants = restaurants;
         this.profiles = profiles;
@@ -162,6 +165,9 @@ public class CartService {
                         couponApplied ? bill.coupon().code() : null),
                 bill.total(), drop);
         carts.delete(user.id());
+        if (restaurant.demo()) {
+            demo.wake(); // demo kitchens and riders start playing this order
+        }
         return result;
     }
 

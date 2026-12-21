@@ -53,6 +53,7 @@ app:
   jwt-secret: ${JWT_SECRET:local-dev-secret-change-me-at-least-32-bytes!!}
   webhook-secret: ${WEBHOOK_SECRET:whsec_aiopen_r2_test}
   eval-enabled: ${EVAL_ENABLED:false}
+  demo-mode: ${DEMO_MODE:false}
   admin-email: ${ADMIN_EMAIL:admin@tomato.local}
   admin-password: ${ADMIN_PASSWORD:}
   dispatch:

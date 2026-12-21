@@ -48,7 +48,7 @@ public class SecurityConfig {
                                 "/api/restaurants/*/menu").permitAll()
                         .requestMatchers("/api/ops/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/orders").hasRole("CUSTOMER")
-                        .requestMatchers("/api/cart", "/api/cart/**", "/api/coupons").hasRole("CUSTOMER")
+                        .requestMatchers("/api/cart", "/api/cart/**", "/api/coupons", "/api/payments/mock/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/riders/**").hasAnyRole("RIDER", "ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
