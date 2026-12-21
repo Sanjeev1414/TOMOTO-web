@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "web": "vite --port 5173 --strictPort --host",
+    "app": "vite --port 5174 --strictPort --host --mode phone",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

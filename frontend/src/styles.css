@@ -1,11 +1,11 @@
 :root {
-  --bg: #f8fafc;
+  --bg: #faf7f4;
   --panel: #ffffff;
-  --text: #0f172a;
-  --muted: #64748b;
-  --line: #e2e8f0;
-  --brand: #dc2626;
-  --good: #16a34a;
+  --text: #1f2433;
+  --muted: #6b7180;
+  --line: #eee8e3;
+  --brand: #e23d3d;
+  --good: #1e9e62;
   --bad: #dc2626;
 }
 @media (prefers-color-scheme: dark) {
@@ -14,13 +14,13 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
 .app { max-width: 1200px; margin: 0 auto; padding: 16px; }
-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-h1 { color: var(--brand); margin: 0; font-size: 1.5rem; }
-nav { display: flex; gap: 6px; align-items: center; }
-nav a { color: var(--muted); margin-left: 8px; }
-button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-button.active { background: var(--brand); color: white; border-color: var(--brand); }
-input { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-width: 0; }
+.app header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.app h1 { color: var(--brand); margin: 0; font-size: 1.5rem; }
+.app nav { display: flex; gap: 6px; align-items: center; }
+.app nav a { color: var(--muted); margin-left: 8px; }
+.app button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.app button.active { background: var(--brand); color: white; border-color: var(--brand); }
+.app input { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-width: 0; }
 .inline { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .stack { display: flex; flex-direction: column; gap: 8px; max-width: 520px; margin: 12px 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 16px 0; }
@@ -41,4 +41,4 @@ details { background: var(--panel); border: 1px solid var(--line); border-radius
 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 6px; }
 th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
 tr.chosen { font-weight: 600; color: var(--good); }
-@media (max-width: 600px) { .map { height: 300px; } header { flex-direction: column; align-items: stretch; } }
+@media (max-width: 600px) { .map { height: 300px; } .app header { flex-direction: column; align-items: stretch; } }

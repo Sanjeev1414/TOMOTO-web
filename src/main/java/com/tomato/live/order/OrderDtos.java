@@ -75,6 +75,11 @@ public final class OrderDtos {
             Instant assignedAt,
             Instant pickedUpAt,
             Instant deliveredAt,
-            Instant cancelledAt) {
+            Instant cancelledAt,
+            BigDecimal subtotal,
+            BigDecimal discount,
+            BigDecimal deliveryFee,
+            BigDecimal taxes,
+            String couponCode) {
     }
 }

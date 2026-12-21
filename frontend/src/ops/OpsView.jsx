@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api } from './api.js';
-import MapView from './MapView.jsx';
+import { api } from '../api.js';
+import MapView from '../MapView.jsx';
 
 // Fake riders/orders for public visitors: they never see real data.
 function demoData(tick) {

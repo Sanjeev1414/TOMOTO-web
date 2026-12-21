@@ -23,7 +23,7 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
-    static final Duration TOKEN_TTL = Duration.ofHours(12);
+    public static final Duration TOKEN_TTL = Duration.ofHours(12);
     private static final int DEFAULT_PREP_MINUTES = 15;
     private static final int DEFAULT_RIDER_CAPACITY = 2;
 

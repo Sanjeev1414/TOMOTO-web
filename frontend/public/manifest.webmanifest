@@ -1,0 +1,14 @@
+{
+  "name": "Tomato - food delivery, tracked live",
+  "short_name": "Tomato",
+  "description": "Order food in Bengaluru and track your rider live.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f7fb",
+  "theme_color": "#f0453a",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

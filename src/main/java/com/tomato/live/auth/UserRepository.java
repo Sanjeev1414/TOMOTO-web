@@ -18,7 +18,7 @@ public class UserRepository {
     }
 
     public record UserRow(UUID id, Role role, String email, String passwordHash, String name,
-                          Double lat, Double lng, UUID batchId) {
+                          Double lat, Double lng, UUID batchId, String phone) {
     }
 
     private final JdbcClient jdbc;
@@ -68,7 +68,21 @@ public class UserRepository {
                 rs.getString("name"),
                 rs.getObject("lat", Double.class),
                 rs.getObject("lng", Double.class),
-                rs.getObject("batch_id", UUID.class));
+                rs.getObject("batch_id", UUID.class),
+                rs.getString("phone"));
+    }
+
+    public Optional<UserRow> findByPhone(String phone) {
+        return jdbc.sql("SELECT * FROM users WHERE phone = :phone")
+                .param("phone", phone)
+                .query(this::mapRow)
+                .optional();
+    }
+
+    /** New customer from OTP login. The unique index on phone stops duplicates. */
+    public void insertPhoneCustomer(UUID id, String name, String phone) {
+        jdbc.sql("INSERT INTO users (id, role, name, phone) VALUES (:id, 'CUSTOMER', :name, :phone)")
+                .param("id", id).param("name", name).param("phone", phone).update();
     }
 
     private static void setNullableDouble(java.sql.PreparedStatement ps, int index, Double value)

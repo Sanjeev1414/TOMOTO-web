@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from './api.js';
-import MapView from './MapView.jsx';
+import { api } from '../api.js';
+import MapView from '../MapView.jsx';
 
 // Customer view: subscribes to GET /api/orders/{id}/track (Server-Sent Events).
 // EventSource cannot send headers, so the token goes in ?access_token= (the backend allows this for GET only).

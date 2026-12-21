@@ -18,7 +18,12 @@ public record AppProperties(
         Dispatch dispatch,
         Location location,
         RateLimit rateLimit,
-        Llm llm) {
+        Llm llm,
+        Otp otp) {
+
+    /** devMode: return the OTP in the response (no SMS provider). ttl/resend/attempts are the security limits. */
+    public record Otp(boolean devMode, int ttlSeconds, int resendSeconds, int maxAttempts) {
+    }
 
     public record Dispatch(int workers, int offerTtlSeconds, int initialRadiusM, int maxRadiusM,
                            long retryDelayMs, int candidateLimit) {

@@ -1,0 +1,14 @@
+.pf-stage { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 64px; padding: 24px;
+  font-family: "Inter", system-ui, sans-serif; color: #1f2433;
+  background: radial-gradient(circle at 15% 20%, #fdecea, transparent 40%), radial-gradient(circle at 85% 80%, #fff6e5, transparent 45%), #faf7f4; }
+.pf-side { max-width: 340px; }
+.pf-logo { font-family: "Poppins", "Inter", sans-serif; font-weight: 800; color: #e23d3d; font-size: 1.4rem; }
+.pf-side h1 { font-family: "Poppins", "Inter", sans-serif; font-size: 2.4rem; margin: 12px 0; line-height: 1.1; }
+.pf-side p { color: #6b7180; line-height: 1.5; }
+.pf-hint code { background: #fff; border: 1px solid #eee8e3; border-radius: 6px; padding: 2px 6px; color: #1f2433; }
+.pf-side a { color: #e23d3d; font-weight: 700; text-decoration: none; }
+.pf-phone { position: relative; width: 390px; height: 844px; max-height: calc(100vh - 48px); border-radius: 54px; padding: 44px 14px 18px; background: #1f2433;
+  box-shadow: 0 30px 80px rgba(31, 36, 51, 0.35), inset 0 0 0 2px #3a4155; }
+.pf-phone iframe { width: 100%; height: 100%; border: 0; border-radius: 18px 18px 38px 38px; background: #faf7f4; }
+.pf-notch { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 110px; height: 28px; border-radius: 20px; background: #1f2433; z-index: 2; }
+@media (max-width: 860px) { .pf-side { display: none; } .pf-stage { padding: 0; } .pf-phone { border-radius: 0; padding: 0; width: 100vw; height: 100vh; max-height: none; } .pf-phone iframe { border-radius: 0; } .pf-notch { display: none; } }

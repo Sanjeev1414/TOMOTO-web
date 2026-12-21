@@ -30,5 +30,11 @@ public record Order(
         Instant assignedAt,
         Instant pickedUpAt,
         Instant deliveredAt,
-        Instant cancelledAt) {
+        Instant cancelledAt,
+        Bill bill) {
+
+    /** Itemised bill. Orders from POST /api/orders: subtotal = total, other parts 0. */
+    public record Bill(BigDecimal subtotal, BigDecimal discount, BigDecimal deliveryFee, BigDecimal taxes,
+                       String couponCode) {
+    }
 }

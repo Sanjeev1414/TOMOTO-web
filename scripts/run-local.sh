@@ -11,7 +11,13 @@ fi
 
 mvn -B -q -DskipTests package
 
+# Local secrets (admin login, API keys) live in .env, which is gitignored and never committed.
+if [ -f .env ]; then
+  set -a; . ./.env; set +a
+fi
+
 export EVAL_ENABLED="${EVAL_ENABLED:-true}"
+export OTP_DEV_MODE="${OTP_DEV_MODE:-true}"
 export ADMIN_EMAIL="${ADMIN_EMAIL:-admin@tomato.local}"
 export ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin-pass-123}"
 export DATABASE_URL="${DATABASE_URL:-postgresql://postgres@localhost:5432/tomato}"
