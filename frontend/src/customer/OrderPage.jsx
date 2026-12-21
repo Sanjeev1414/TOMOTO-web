@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api.js';
+import { api, apiUrl } from '../api.js';
 import { navigate } from './router.js';
 import TrackMap from './TrackMap.jsx';
 import PaymentForm from './PaymentForm.jsx';
@@ -40,7 +40,7 @@ export default function OrderPage({ id, session }) {
 
   // Live updates: snapshot first, then status / rider_assigned / location events (each with a new ETA).
   useEffect(() => {
-    const es = new EventSource(`/api/orders/${id}/track?access_token=${encodeURIComponent(token)}`);
+    const es = new EventSource(apiUrl(`/api/orders/${id}/track?access_token=${encodeURIComponent(token)}`));
     const onEvent = ev => {
       setLive(JSON.parse(ev.data));
       if (ev.type === 'status' || ev.type === 'rider_assigned') { load(); loadTimeline(); }

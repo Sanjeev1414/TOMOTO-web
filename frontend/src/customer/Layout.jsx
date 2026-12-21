@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { navigate } from './router.js';
+import { apiUrl } from '../api.js';
 
 /** Navigation entries shared by the desktop sidebar and the mobile bottom tab bar. */
 export const NAV = [
@@ -131,7 +132,7 @@ export function Footer() {
           <h4>Help</h4>
           <button onClick={() => navigate('/help')}>Where is my order?</button>
           <button onClick={() => navigate('/help')}>Why is it late?</button>
-          <a href="/docs" target="_blank" rel="noreferrer">API docs</a>
+          <a href={apiUrl('/docs')} target="_blank" rel="noreferrer">API docs</a>
         </div>
         <div>
           <h4>How it works</h4>

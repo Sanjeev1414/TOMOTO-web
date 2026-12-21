@@ -4,7 +4,9 @@ Backend for a food delivery city doing 50,000 orders a day: when food is READY, 
 within milliseconds, no order ever goes to two riders, no rider carries more than their capacity, and the customer
 watches the rider move live with an ETA.
 
-**Live:** `https://<your-render-app>.onrender.com` (API docs at `/docs`, ops page at `/`), fill in after deploying.
+**Live (after deploying):** web + API https://tomoto.onrender.com · admin https://tomoto.onrender.com/admin · API docs https://tomoto.onrender.com/docs · mobile app https://tomoto-app.onrender.com
+
+**Repositories:** this one (TOMOTO-web: backend, web app, admin) and TOMOTA-APP (the mobile app, built from `frontend/`).
 
 Java 21 · Spring Boot 4.2 · PostgreSQL (Neon) · Redis (Render Key Value) · JdbcClient + Flyway · SSE · Claude (AI support) · React ops page
 

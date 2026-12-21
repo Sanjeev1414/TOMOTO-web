@@ -1,5 +1,5 @@
 {
-  "name": "tomato-live-ops",
+  "name": "tomato-app",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -8,7 +8,8 @@
     "app": "vite --port 5174 --strictPort --host --mode phone",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:app": "vite build --mode phone --outDir dist"
   },
   "dependencies": {
     "jspdf": "^2.5.2",
