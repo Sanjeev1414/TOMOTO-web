@@ -4,7 +4,14 @@ import HomePage from './HomePage.jsx';
 import RestaurantPage from './RestaurantPage.jsx';
 import ProfilePage from './ProfilePage.jsx';
 import ProfileSetup from './ProfileSetup.jsx';
-import { BottomNav, EmptyState, Footer, Header, MiniHeader, Sidebar } from './Layout.jsx';
+import CartPage from './CartPage.jsx';
+import OrderPage from './OrderPage.jsx';
+import OrdersPage from './OrdersPage.jsx';
+import OffersPage from './OffersPage.jsx';
+import HelpPage from './HelpPage.jsx';
+import { QtyControl, ReplaceCartDialog, ViewCartBar } from './CartWidgets.jsx';
+import { BottomNav, Footer, Header, MiniHeader, Sidebar } from './Layout.jsx';
+import { useCart } from './useCart.js';
 import { clearSession, loadSession, saveSession, updateSessionProfile } from './session.js';
 import { match, navigate, usePath } from './router.js';
 
@@ -15,10 +22,12 @@ export default function CustomerApp() {
   const [session, setSession] = useState(loadSession);
   const [search, setSearch] = useState('');
   const path = usePath();
+  const cartApi = useCart(session?.profileComplete ? session.token : null);
 
   if (!session) {
     return <LoginPage onLogin={login => { setSession(saveSession(login)); navigate('/'); }} />;
   }
+
   function logout() {
     clearSession();
     setSession(null);
@@ -35,30 +44,42 @@ export default function CustomerApp() {
     );
   }
 
-  const onProfileSaved = profile => setSession(updateSessionProfile(session, profile));
+  const onProfileSaved = profile => { setSession(updateSessionProfile(session, profile)); cartApi.refresh(); };
   return (
     <div className="c-app">
-      <Header user={session.user} address={session.address} search={search} onSearch={setSearch} onLogout={logout} />
+      <Header user={session.user} address={session.address} search={search} onSearch={setSearch}
+              cartCount={cartApi.count} onLogout={logout} />
       <div className="c-shell">
-        <Sidebar path={path} onLogout={logout} />
+        <Sidebar path={path} cartCount={cartApi.count} onLogout={logout} />
         <main className="c-main">
-          <Page path={path} session={session} search={search} onLogout={logout} onProfileSaved={onProfileSaved} />
+          <Page path={path} session={session} search={search} cartApi={cartApi} onLogout={logout} onProfileSaved={onProfileSaved} />
           <Footer />
         </main>
       </div>
-      <BottomNav path={path} />
+      <BottomNav path={path} cartCount={cartApi.count} />
+      <ReplaceCartDialog cart={cartApi.cart} open={!!cartApi.pendingReplace} onYes={cartApi.confirmReplace} onNo={cartApi.cancelReplace} />
     </div>
   );
 }
 
-function Page({ path, session, search, onLogout, onProfileSaved }) {
+function Page({ path, session, search, cartApi, onLogout, onProfileSaved }) {
+  const token = session.token;
   const restaurant = match('/r/:id', path);
-  if (restaurant) return <RestaurantPage id={restaurant.id} address={session.address} />;
-  if (path === '/profile') return <ProfilePage token={session.token} onLogout={onLogout} onSaved={onProfileSaved} />;
-  if (path === '/offers') return <EmptyState icon="🏷️" title="Offers are on the way" text="Coupons like WELCOME50 and FLAT75 arrive with the cart." />;
-  if (path === '/cart') return <EmptyState icon="🛒" title="Your cart is empty" text="Add something tasty from a restaurant."
-                                           action={<button className="c-btn c-btn-primary c-btn-inline" onClick={() => navigate('/')}>Browse restaurants</button>} />;
-  if (path === '/orders') return <EmptyState icon="📦" title="No orders yet" text="Your orders and live tracking will show up here." />;
-  if (path === '/help') return <EmptyState icon="💬" title="Help & support" text="Ask 'where is my order?' once you have an order." />;
+  if (restaurant) {
+    return (
+      <>
+        <RestaurantPage id={restaurant.id} address={session.address}
+                        renderItemAction={item => <QtyControl qty={cartApi.quantityOf(item.id)} onChange={q => cartApi.setQty(item, q)} />} />
+        <ViewCartBar cart={cartApi.cart} />
+      </>
+    );
+  }
+  const order = match('/orders/:id', path);
+  if (order) return <OrderPage id={order.id} token={token} />;
+  if (path === '/cart') return <CartPage token={token} cartApi={cartApi} />;
+  if (path === '/orders') return <OrdersPage token={token} />;
+  if (path === '/offers') return <OffersPage token={token} cartApi={cartApi} />;
+  if (path === '/help') return <HelpPage token={token} />;
+  if (path === '/profile') return <ProfilePage token={token} onLogout={onLogout} onSaved={onProfileSaved} />;
   return <HomePage address={session.address} search={search} />;
 }
