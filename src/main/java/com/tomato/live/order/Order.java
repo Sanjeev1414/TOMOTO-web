@@ -20,6 +20,7 @@ public record Order(
         GeoPoint drop,
         int prepMinutes,
         UUID batchId,
+        boolean demo,
         String requestHash,
         Instant createdAt,
         Instant paidAt,

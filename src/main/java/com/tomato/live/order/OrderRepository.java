@@ -19,7 +19,7 @@ import java.util.UUID;
 public class OrderRepository {
 
     public record NewOrder(UUID id, UUID customerId, UUID restaurantId, BigDecimal total, String itemsJson,
-                           GeoPoint pickup, GeoPoint drop, int prepMinutes, UUID batchId,
+                           GeoPoint pickup, GeoPoint drop, int prepMinutes, UUID batchId, boolean demo,
                            String idempotencyKey, String requestHash) {
     }
 
@@ -42,9 +42,9 @@ public class OrderRepository {
         return jdbc.sql("""
                         INSERT INTO orders (id, customer_id, restaurant_id, status, total, items,
                                             pickup_lat, pickup_lng, drop_lat, drop_lng, prep_minutes, batch_id,
-                                            idempotency_key, request_hash)
+                                            is_demo, idempotency_key, request_hash)
                         VALUES (:id, :customerId, :restaurantId, 'PLACED', :total, CAST(:items AS jsonb),
-                                :pickupLat, :pickupLng, :dropLat, :dropLng, :prep, :batchId, :key, :hash)
+                                :pickupLat, :pickupLng, :dropLat, :dropLng, :prep, :batchId, :demo, :key, :hash)
                         ON CONFLICT (customer_id, idempotency_key) DO NOTHING
                         RETURNING *""")
                 .param("id", o.id())
@@ -58,6 +58,7 @@ public class OrderRepository {
                 .param("dropLng", o.drop().lng())
                 .param("prep", o.prepMinutes())
                 .param("batchId", o.batchId())
+                .param("demo", o.demo())
                 .param("key", o.idempotencyKey())
                 .param("hash", o.requestHash())
                 .query(this::map)
@@ -151,6 +152,7 @@ public class OrderRepository {
                 new GeoPoint(rs.getDouble("drop_lat"), rs.getDouble("drop_lng")),
                 rs.getInt("prep_minutes"),
                 rs.getObject("batch_id", UUID.class),
+                rs.getBoolean("is_demo"),
                 rs.getString("request_hash"),
                 instant(rs, "created_at"),
                 instant(rs, "paid_at"),

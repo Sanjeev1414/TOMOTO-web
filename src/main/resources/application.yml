@@ -66,6 +66,7 @@ app:
     per-minute: ${RATE_LIMIT_PER_MINUTE:1200}
     support-per-minute: 20
     auth-per-minute-per-ip: 30
+    public-per-minute-per-ip: 300
   llm:
     api-key: ${LLM_API_KEY:}
     model: ${LLM_MODEL:claude-opus-5-5}

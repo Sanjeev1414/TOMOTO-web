@@ -32,7 +32,7 @@ class SmallUnitsTest {
     private static AppProperties props(boolean evalEnabled) {
         return new AppProperties("postgresql://x@h/db", 4, "x".repeat(40), "whsec_aiopen_r2_test", evalEnabled,
                 "a@b.c", "", new AppProperties.Dispatch(4, 30, 3000, 20000, 2000, 100),
-                new AppProperties.Location(60), new AppProperties.RateLimit(1200, 20, 30),
+                new AppProperties.Location(60), new AppProperties.RateLimit(1200, 20, 30, 300),
                 new AppProperties.Llm("", "m", 1000));
     }
 

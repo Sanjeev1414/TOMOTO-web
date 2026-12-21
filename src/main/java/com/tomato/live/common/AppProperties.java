@@ -27,7 +27,7 @@ public record AppProperties(
     public record Location(int offlineAfterSeconds) {
     }
 
-    public record RateLimit(int perMinute, int supportPerMinute, int authPerMinutePerIp) {
+    public record RateLimit(int perMinute, int supportPerMinute, int authPerMinutePerIp, int publicPerMinutePerIp) {
     }
 
     public record Llm(String apiKey, String model, long timeoutMs) {
