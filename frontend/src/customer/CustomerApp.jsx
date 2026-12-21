@@ -75,7 +75,7 @@ function Page({ path, session, search, cartApi, onLogout, onProfileSaved }) {
     );
   }
   const order = match('/orders/:id', path);
-  if (order) return <OrderPage id={order.id} token={token} />;
+  if (order) return <OrderPage id={order.id} session={session} />;
   if (path === '/cart') return <CartPage token={token} cartApi={cartApi} />;
   if (path === '/orders') return <OrdersPage token={token} />;
   if (path === '/offers') return <OffersPage token={token} cartApi={cartApi} />;

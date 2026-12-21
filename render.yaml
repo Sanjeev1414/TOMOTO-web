@@ -31,8 +31,8 @@ services:
         sync: false
       - key: LLM_API_KEY
         sync: false
-      - key: LLM_MODEL
-        value: claude-opus-5-5
+      - key: LLM_PROVIDER
+        value: gemini
       - key: DB_POOL_SIZE
         value: "8"
   - type: keyvalue
