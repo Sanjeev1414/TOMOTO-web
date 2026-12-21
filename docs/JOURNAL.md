@@ -80,3 +80,14 @@ AI assistant used: Claude (Claude Code) to write most of the code; every change 
 - **Found:** Render Blueprint screen for TOMOTA-APP: "services[0] static sites cannot have a region".
 - **Cause:** the AI copied `region: singapore` from the web service into the static-site blueprint; static sites are served from Render's global CDN and take no region.
 - **Fix:** removed the line from `frontend/render.yaml`.
+
+### Deployed app showed "Cannot read properties of null (reading 'dev_otp')"
+- **Found:** first test of https://tomoto-app.onrender.com, "Send OTP".
+- **Investigation:** the JS bundle contained no backend URL, so the app called its own static host, which answered `POST /api/...` with an empty 200; the code then read a field of `null`.
+- **Cause:** `VITE_API_BASE` was empty when Render built the static site (it is baked in at build time). Also a code weakness: the client trusted any 2xx reply to be JSON.
+- **Fix:** set `VITE_API_BASE` and rebuild; `api()` now raises a clear "could not reach the server" error for non-JSON replies.
+
+### Backend crash on first Render deploy
+- **Found:** Render logs: "Exited with status 1" right after Spring Boot started.
+- **Cause:** no `DATABASE_URL` yet, so the app fell back to localhost Postgres, which does not exist on Render.
+- **Fix:** Neon project in Singapore; the direct (non `-pooler`) connection string in `DATABASE_URL`.
