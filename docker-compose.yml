@@ -1,0 +1,16 @@
+# Local Postgres + Redis for machines that have Docker.
+#   docker compose up -d
+# then run the app with scripts/run-local.sh (defaults point at these ports).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: tomato
+    ports: ["5432:5432"]
+    volumes:
+      - ./scripts/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]

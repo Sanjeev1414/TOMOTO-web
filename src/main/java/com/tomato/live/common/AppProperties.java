@@ -1,0 +1,38 @@
+package com.tomato.live.common;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * Every setting the app reads, in one typed place. Values come from application.yml,
+ * which in turn reads environment variables (DATABASE_URL, JWT_SECRET, ...).
+ */
+@ConfigurationProperties("app")
+public record AppProperties(
+        String databaseUrl,
+        int dbPoolSize,
+        String jwtSecret,
+        String webhookSecret,
+        boolean evalEnabled,
+        String adminEmail,
+        String adminPassword,
+        Dispatch dispatch,
+        Location location,
+        RateLimit rateLimit,
+        Llm llm) {
+
+    public record Dispatch(int workers, int offerTtlSeconds, int initialRadiusM, int maxRadiusM,
+                           long retryDelayMs, int candidateLimit) {
+    }
+
+    public record Location(int offlineAfterSeconds) {
+    }
+
+    public record RateLimit(int perMinute, int supportPerMinute, int authPerMinutePerIp) {
+    }
+
+    public record Llm(String apiKey, String model, long timeoutMs) {
+        public boolean enabled() {
+            return apiKey != null && !apiKey.isBlank();
+        }
+    }
+}

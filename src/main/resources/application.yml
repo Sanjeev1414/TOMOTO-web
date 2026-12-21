@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: tomato-live
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: non_null
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 2s
+  flyway:
+    enabled: true
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+  mvc:
+    async:
+      request-timeout: -1
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+  tomcat:
+    accept-count: 1000   # queue for connection bursts (default 100 refused some under a 400-client burst)
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+    operations-sorter: method
+
+management:
+  endpoints:
+    access:
+      default: none
+
+logging:
+  level:
+    root: INFO
+    com.tomato.live: INFO
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+
+app:
+  database-url: ${DATABASE_URL:postgresql://postgres@localhost:5432/tomato}
+  db-pool-size: ${DB_POOL_SIZE:8}
+  jwt-secret: ${JWT_SECRET:local-dev-secret-change-me-at-least-32-bytes!!}
+  webhook-secret: ${WEBHOOK_SECRET:whsec_aiopen_r2_test}
+  eval-enabled: ${EVAL_ENABLED:false}
+  admin-email: ${ADMIN_EMAIL:admin@tomato.local}
+  admin-password: ${ADMIN_PASSWORD:}
+  dispatch:
+    workers: ${DISPATCH_WORKERS:4}
+    offer-ttl-seconds: 30
+    initial-radius-m: 3000
+    max-radius-m: 20000
+    retry-delay-ms: 2000
+    candidate-limit: 100
+  location:
+    offline-after-seconds: 60
+  rate-limit:
+    per-minute: ${RATE_LIMIT_PER_MINUTE:1200}
+    support-per-minute: 20
+    auth-per-minute-per-ip: 30
+  llm:
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:claude-opus-5-5}
+    timeout-ms: 8000
