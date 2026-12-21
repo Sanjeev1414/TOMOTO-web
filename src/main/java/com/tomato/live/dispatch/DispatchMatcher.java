@@ -37,7 +37,8 @@ public class DispatchMatcher {
     public Match pick(Order order, int radiusM) {
         List<NearbyRider> nearby = locations.findNearbyOnline(order.pickup(), radiusM, tuning.candidateLimit());
         List<UUID> ids = nearby.stream().map(NearbyRider::riderId).toList();
-        UUID chosen = riders.lockBestAvailable(ids, order.id(), order.batchId(), order.restaurantId(), order.drop())
+        UUID chosen = riders.lockBestAvailable(ids, order.id(), order.batchId(), order.restaurantId(), order.drop(),
+                        order.demo())
                 .orElse(null);
         double distance = nearby.stream().filter(n -> n.riderId().equals(chosen))
                 .mapToDouble(NearbyRider::distanceM).findFirst().orElse(-1);

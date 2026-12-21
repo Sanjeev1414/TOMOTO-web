@@ -25,7 +25,8 @@ import tools.jackson.databind.ObjectMapper;
         "app.dispatch.workers=8",
         "app.db-pool-size=24",
         "app.llm.timeout-ms=1500",
-        "app.rate-limit.per-minute=100000"
+        "app.rate-limit.per-minute=100000",
+        "app.rate-limit.public-per-minute-per-ip=100000"
 })
 @Import(TestBeans.class)
 public abstract class IntegrationTest {

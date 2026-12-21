@@ -39,6 +39,7 @@ public class RiderRepository {
 
     /**
      * Picks and LOCKS the best free rider among the nearby ids (ids are sorted nearest first).
+     * Hard rule: demo orders only go to demo riders, all other orders never go to demo riders.
      * Order of preference:
      * 1. same eval batch as the order (so leftover riders from older test runs do not get offers),
      * 2. bonus batching: rider already carrying a not-yet-picked-up order from the same restaurant
@@ -47,7 +48,7 @@ public class RiderRepository {
      * SKIP LOCKED: if another worker is locking a rider right now, skip it instead of waiting.
      */
     public Optional<UUID> lockBestAvailable(List<UUID> nearestFirst, UUID orderId, UUID batchId,
-                                            UUID restaurantId, GeoPoint drop) {
+                                            UUID restaurantId, GeoPoint drop, boolean demoOrder) {
         if (nearestFirst.isEmpty()) {
             return Optional.empty();
         }
@@ -57,6 +58,7 @@ public class RiderRepository {
                         SELECT r.id FROM riders r
                         WHERE r.id = ANY(CAST(:ids AS uuid[]))
                           AND r.load < r.capacity
+                          AND r.is_demo = :demoOrder
                           AND NOT EXISTS (SELECT 1 FROM offers f
                                           WHERE f.order_id = :orderId AND f.rider_id = r.id
                                             AND f.expires_at > now() - interval '2 minutes')
@@ -77,6 +79,7 @@ public class RiderRepository {
                 .param("dropLng", drop.lng())
                 .param("mPerDegLng", metersPerDegLng)
                 .param("batchRadius", BATCH_DROP_RADIUS_M)
+                .param("demoOrder", demoOrder)
                 .query(UUID.class)
                 .optional();
     }

@@ -83,7 +83,7 @@ public class OrderService {
 
         var inserted = orders.insertIfKeyUnused(new OrderRepository.NewOrder(UUID.randomUUID(), customer.id(),
                 restaurant.id(), total, mapper.itemsToJson(lines), restaurant.location(), drop,
-                restaurant.prepMinutes(), customerRow.batchId(), idempotencyKey, hash));
+                restaurant.prepMinutes(), customerRow.batchId(), restaurant.demo(), idempotencyKey, hash));
         if (inserted.isEmpty()) {
             // Lost the race to a parallel request with the same key: it has committed by now.
             return replay(orders.findByCustomerAndKey(customer.id(), idempotencyKey).orElseThrow(), hash);

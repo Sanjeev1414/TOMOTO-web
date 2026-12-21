@@ -90,7 +90,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/auth/")) {
             return new Bucket("rl:ip:" + request.getRemoteAddr(), limits.authPerMinutePerIp());
         }
-        return null; // other anonymous calls are rejected by security anyway, or are cheap public reads
+        if (path.startsWith("/api/restaurants")) {
+            // Public browsing hits the database, so anonymous visitors get a per-IP budget.
+            return new Bucket("rl:pub:" + request.getRemoteAddr(), limits.publicPerMinutePerIp());
+        }
+        return null; // other anonymous calls are rejected by security anyway
     }
 
     private long[] increment(String key) {
