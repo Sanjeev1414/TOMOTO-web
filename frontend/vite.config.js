@@ -9,7 +9,10 @@ const DEFAULT_LIVE_API = 'https://tomoto.onrender.com';
 // npm run web / app  -> dev servers that proxy /api to the backend on :8080
 export default defineConfig(({ command, mode }) => {
   const standaloneApp = command === 'build' && mode === 'phone';
-  const apiBase = process.env.VITE_API_BASE || (standaloneApp ? DEFAULT_LIVE_API : '');
+  // Ignore blank or malformed values (e.g. a stray space typed into the hosting dashboard).
+  const configured = (process.env.VITE_API_BASE || '').trim();
+  const valid = /^https?:\/\/[^\s/]+/.test(configured) ? configured.replace(/\/+$/, '') : '';
+  const apiBase = valid || (standaloneApp ? DEFAULT_LIVE_API : '');
   return {
     plugins: [react()],
     define: { 'import.meta.env.VITE_API_BASE': JSON.stringify(apiBase) },
