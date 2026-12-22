@@ -4,11 +4,63 @@ Backend for a food delivery city doing 50,000 orders a day: when food is READY, 
 within milliseconds, no order ever goes to two riders, no rider carries more than their capacity, and the customer
 watches the rider move live with an ETA.
 
-**Live (after deploying):** web + API https://tomoto.onrender.com · admin https://tomoto.onrender.com/admin · API docs https://tomoto.onrender.com/docs · mobile app https://tomoto-app.onrender.com
+| Live | URL |
+|------|-----|
+| API + customer web app | https://tomoto.onrender.com |
+| API docs (OpenAPI) | https://tomoto.onrender.com/docs |
+| Admin dashboard | https://tomoto.onrender.com/admin |
+| Mobile app (PWA) | https://tomoto-app.onrender.com |
+| Health | https://tomoto.onrender.com/health |
+
+Free tier: the first request after a quiet period can take ~1 minute while Render wakes the service.
 
 **Repositories:** this one (TOMOTO-web: backend, web app, admin) and TOMOTA-APP (the mobile app, built from `frontend/`).
 
-Java 21 · Spring Boot 4.2 · PostgreSQL (Neon) · Redis (Render Key Value) · JdbcClient + Flyway · SSE · Claude (AI support) · React ops page
+Java 21 · Spring Boot 4.2 · PostgreSQL (Neon) · Redis (Render Key Value) · JdbcClient + Flyway · SSE · Gemini or Claude (AI support, tool calls) · React (web, mobile PWA, admin)
+
+## Test logins
+
+| Who | How to log in |
+|-----|---------------|
+| **Customer** (web or app) | Any 10-digit mobile number -> "Send OTP". There is no SMS provider, so the demo OTP is shown on screen (`OTP_DEV_MODE=true`). First login asks for name and address. |
+| **Admin** | https://tomoto.onrender.com/admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the deployment's environment. The password is not in this public repo; it is given to the organisers with the submission. |
+| **Restaurants, riders, customers for API tests** | `POST /api/eval/actors` creates them and returns a JWT for each (enabled on the live URL): |
+
+```bash
+curl -X POST https://tomoto.onrender.com/api/eval/actors -H "Content-Type: application/json" \
+  -d '{"riders": 3, "restaurants": 1, "customers": 1, "near": {"lat": 12.9716, "lng": 77.5946}, "rider_capacity": 2}'
+# -> {"riders": [{"id", "token", "capacity"}], "restaurants": [{"id", "token"}], "customers": [{"id", "token"}]}
+# use a token as:  -H "Authorization: Bearer <token>"
+```
+
+The 8 demo restaurants and 15 demo riders play their part automatically (`DEMO_MODE=true`), so an order placed in the
+app moves through ACCEPTED, READY, PICKED_UP and DELIVERED by itself. They never touch orders created through the eval
+hook, and eval riders never receive demo orders.
+
+Payment webhook secret on the live deployment: `whsec_aiopen_r2_test`. Sign a test event with `node scripts/sign-webhook.mjs <order_id> <amount> https://tomoto.onrender.com`.
+
+## Feature status
+
+| Area (brief) | Status | Where |
+|--------------|--------|-------|
+| Order API, Idempotency-Key (same key+body = same order, different body = 409, missing = 400) | ✅ done | `order/OrderService`, unique `(customer_id, idempotency_key)` |
+| JWT auth, roles customer / restaurant / rider / admin, single error format with `request_id` | ✅ done | `auth/`, `common/` |
+| State machine in one table, row lock before every change, payment required before ACCEPTED | ✅ done | `order/OrderStateMachine` |
+| Rider location pings (Redis GEO only, online = seen in 60 s, own location only) | ✅ done | `location/` |
+| Async dispatch worker from a queue, SKIP LOCKED, zero double assignment, capacity respected | ✅ done | `dispatch/`, `DispatchRaceTest` |
+| Offer expiry, late accept = 409 `OFFER_EXPIRED`, repeated accept = same success | ✅ done | `dispatch/OfferService` |
+| SSE tracking: snapshot, status, location + ETA, heartbeat 15 s, after commit via Redis pub/sub | ✅ done | `tracking/` |
+| Signed payment webhook: raw-bytes HMAC, constant-time compare, 5-minute window, idempotent event id, amount check | ✅ done | `payment/` |
+| AI support with tool calls (`get_order`, `get_order_timeline`, `get_delay_reason`), guard + template fallback | ✅ done | `support/` (uses an LLM when `LLM_API_KEY` is set; template answers otherwise) |
+| OpenAPI at `/docs` | ✅ done | springdoc |
+| Test hooks: `/api/eval/actors`, `GET /api/riders/:id/offers`, webhook | ✅ done | `eval/`, `dispatch/` |
+| Bonus: rate limiting (429 + Retry-After) | ✅ done | `common/RateLimitFilter` |
+| Bonus: batching (same restaurant, close drop points) | ✅ done | `dispatch/DispatchMatcher` |
+| Bonus: ops/admin dashboard, invariants endpoint, "why this rider?" log | ✅ done | `admin/`, `ops/`, `frontend/src/admin` |
+| Extra: customer web + mobile app (OTP login, profile, menu, cart, coupons, card/UPI form, live map, PDF bill) | ✅ done | `frontend/`, `cart/`, `otp/`, `profile/` |
+| Bonus: surge-aware assignment | ❌ not done | listed under known limits |
+| ETA on a road network | ❌ not done | straight line x 1.3, labelled as an estimate |
+| Dispatch numbers measured on the live URL | ⏳ pending | local numbers below |
 
 ---
 
@@ -40,7 +92,7 @@ clients ──HTTP──> [RequestId -> RateLimit -> JWT security] -> controller
         (orders, offers, riders.load, jobs)  (positions, last seen)
 ```
 
-Details, data placement, lock order and complexity per operation: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Diagram, data model, lock order, complexity per operation and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | Module | Responsibility |
 |--------|----------------|
@@ -142,7 +194,7 @@ Try it: `node scripts/sign-webhook.mjs <order_id> <amount> [base_url]`.
 ### AI support
 
 `POST /api/support/ask` answers "where is my order?" and "why is it late?". **Code finds the facts, the LLM only writes the sentence.**
-Claude gets three tools (`get_order`, `get_order_timeline`, `get_delay_reason`); each tool checks in code that the caller
+The LLM (Gemini or Claude, chosen by `LLM_PROVIDER`) gets three tools (`get_order`, `get_order_timeline`, `get_delay_reason`); each tool checks in code that the caller
 may see the order. `order_id`, `status`, `delay_reason`, `eta_seconds` in the response come from the database. If the LLM is
 off, slow (> 8 s), refuses, or claims a different status (`AnswerGuard`), a fixed template answer is returned (`answer_source`).
 `DelayClassifier` (plain Java) labels orders PAYMENT_PENDING / RESTAURANT_SLOW / NO_RIDER_AVAILABLE / RIDERS_NOT_RESPONDING /
@@ -158,7 +210,7 @@ would receive offers and slow every test down by 30-second timeouts.
 
 - **Rate limiting**: Redis fixed window per token (1200/min), 20/min for AI support, 30/min per IP for login; `429` + `Retry-After`.
 - **Batching**: a rider already holding a not-yet-picked-up order from the same restaurant, with a drop point within 1.5 km, is preferred (same locks, same rules).
-- **Invariants endpoint** `GET /api/ops/invariants` and a **React ops page** at `/`: live map, invariant counters, delay reasons, "why this rider?" decision log. Public visitors see demo data only.
+- **Invariants endpoint** `GET /api/ops/invariants` and an **admin dashboard** at `/admin`: KPIs, all orders, live map, invariant counters, delay reasons, "why this rider?" decision log.
 - **Reject offer** endpoint so the next rider is tried immediately.
 
 ## Run locally
@@ -167,9 +219,12 @@ Needs Java 21, Maven, Node 18+, PostgreSQL 16 and Redis (or `docker compose up -
 
 ```bash
 createdb tomato && createdb tomato_test            # or docker compose up -d
-(cd frontend && npm install && npm run build)       # optional: builds the ops page into static/
-scripts/run-local.sh                                # http://localhost:8080  (EVAL_ENABLED=true, admin pass admin-pass-123)
-mvn test                                            # 83 tests incl. the race test, uses tomato_test + Redis db 1
+cp .env.example .env                                # then fill in ADMIN_PASSWORD (and LLM_API_KEY for AI answers)
+(cd frontend && npm install && npm run build)       # builds the web app + admin into static/
+scripts/run-local.sh                                # http://localhost:8080  (EVAL_ENABLED, OTP_DEV_MODE, DEMO_MODE on)
+mvn test                                            # integration tests incl. the race test, uses tomato_test + Redis db 1
+(cd frontend && npm run web)                        # optional dev servers: web on :5173,
+(cd frontend && npm run app)                        #                       mobile app on :5174
 node simulator/simulate.mjs --riders 100 --orders 300 --minutes 2
 ```
 
@@ -191,8 +246,20 @@ queries when there are no open jobs (it is woken by READY or by the next offer e
   surge-aware assignment is not implemented; ETA uses straight-line distance x 1.3, not a road network;
   tests use a local Postgres/Redis instead of Testcontainers (no Docker on the build machine).
 
-## Where AI was used
+## AI usage log
 
-Code was written with Claude (Claude Code) from a written rule set ([CLAUDE.md](CLAUDE.md)); every change was compiled,
-tested, and run against real Postgres and Redis. Mistakes the AI made and how they were caught are listed in
-[docs/JOURNAL.md](docs/JOURNAL.md). The AI support feature itself calls Claude through the official Anthropic Java SDK.
+Code was written with Claude (Claude Code) from a written rule set ([CLAUDE.md](CLAUDE.md)): explain the idea first,
+small files, run the tests and show the real output, record every unclear point in [docs/DECISIONS.md](docs/DECISIONS.md)
+and every failure in [docs/JOURNAL.md](docs/JOURNAL.md). I reviewed each feature and can explain every line.
+
+| Date | What AI did | How it was checked | Where AI was wrong (details in JOURNAL) |
+|------|-------------|--------------------|------------------------------------------|
+| 21 Dec | Project setup, schema (V1), auth, errors, orders + state machine, idempotency | `mvn test` against real Postgres + Redis | wrote Spring Boot version `4.2.1.RELEASE` (does not exist) |
+| 21 Dec | Payment webhook, location pings, dispatch worker, offers | race test (100 riders, 300 orders, 8 workers), simulator | used `Metrics.METERS` (wrong class); cast a Redis pipeline proxy to `StringRedisConnection` (500 error) |
+| 21 Dec | SSE tracking, ETA, AI support with tools, ops endpoints | tests + manual `curl -N` on the stream | SSE could miss an event (read before subscribe), found in review; a meaningless metric in a test |
+| 21 Dec | Customer app (OTP, profile, cart, coupons, payment form, tracking map, PDF bill), admin dashboard | tests (checkout double tap) + screenshots in a headless browser | checkout checked the idempotency key before locking the cart (4 of 5 double taps got 400) |
+| 22 Dec | Render + Neon deployment, mobile app as a static site, Gemini provider | smoke script against the live URL (all graded checks pass) | put a `region` on a static site (not allowed); the app build had no backend URL ("reading 'dev_otp'" error) |
+| 22 Dec | This README's test logins, feature status, AI log; ARCHITECTURE.md data model | read against the migrations and code | none found |
+
+The product's own AI feature (`POST /api/support/ask`) uses Gemini (REST `generateContent` with function calling) or
+Claude (official Anthropic Java SDK). The LLM only writes the sentence; the facts come from the three tools, which check access in code.
