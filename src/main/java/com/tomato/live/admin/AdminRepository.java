@@ -74,42 +74,72 @@ public class AdminRepository {
                 .list();
     }
 
-    public List<Map<String, Object>> orders(String status, String q, boolean includeTest, int limit, int offset) {
-        String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase() + "%";
+    /** One WHERE for the orders list and its count, so the pager total always matches the rows. */
+    private static final String ORDERS_WHERE = """
+            FROM orders o
+            JOIN users cu ON cu.id = o.customer_id
+            JOIN users ru ON ru.id = o.restaurant_id
+            LEFT JOIN users rd ON rd.id = o.rider_id
+            WHERE (CAST(:status AS text) IS NULL OR o.status = CAST(:status AS text)
+                   OR (CAST(:status AS text) = 'ACTIVE' AND o.status NOT IN ('DELIVERED', 'CANCELLED')))
+              AND (NOT :today OR o.created_at >= date_trunc('day', now()))
+              AND (CAST(:year AS int) IS NULL OR (o.created_at >= make_date(CAST(:year AS int), 1, 1)
+                                                AND o.created_at < make_date(CAST(:year AS int) + 1, 1, 1)))
+              AND (:all OR o.batch_id IS NULL)
+              AND (CAST(:q AS text) IS NULL OR lower(o.id::text) LIKE CAST(:q AS text)
+                   OR lower(cu.name) LIKE CAST(:q AS text) OR lower(ru.name) LIKE CAST(:q AS text)
+                   OR coalesce(cu.phone, '') LIKE CAST(:q AS text))
+            """;
+
+    /** status: one status, ACTIVE (not delivered or cancelled) or null; today: created since midnight. */
+    public List<Map<String, Object>> orders(String status, String q, boolean today, Integer year, boolean includeTest,
+                                            PageRequest page) {
         return jdbc.sql("""
                         SELECT o.id, o.status, o.total, o.paid, o.created_at, o.is_demo, o.batch_id IS NOT NULL AS test,
                                cu.name AS customer, cu.phone, ru.name AS restaurant, rd.name AS rider
-                        FROM orders o
-                        JOIN users cu ON cu.id = o.customer_id
-                        JOIN users ru ON ru.id = o.restaurant_id
-                        LEFT JOIN users rd ON rd.id = o.rider_id
-                        WHERE (CAST(:status AS text) IS NULL OR o.status = CAST(:status AS text))
-                          AND (:all OR o.batch_id IS NULL)
-                          AND (CAST(:q AS text) IS NULL OR lower(o.id::text) LIKE CAST(:q AS text)
-                               OR lower(cu.name) LIKE CAST(:q AS text) OR lower(ru.name) LIKE CAST(:q AS text)
-                               OR coalesce(cu.phone, '') LIKE CAST(:q AS text))
-                        ORDER BY o.created_at DESC LIMIT :limit OFFSET :offset""")
-                .param("status", status).param("q", like).param("all", includeTest)
-                .param("limit", limit).param("offset", offset)
+                        """ + ORDERS_WHERE + " ORDER BY o.created_at DESC, o.id LIMIT :limit OFFSET :offset")
+                .param("status", status).param("q", like(q)).param("today", today).param("year", year)
+                .param("all", includeTest).param("limit", page.size()).param("offset", page.offset())
                 .query((rs, n) -> row(rs, "id", "status", "total", "paid", "created_at", "is_demo", "test",
                         "customer", "phone", "restaurant", "rider"))
                 .list();
     }
 
-    public List<Map<String, Object>> riders(boolean includeTest, int limit) {
+    public long countOrders(String status, String q, boolean today, Integer year, boolean includeTest) {
+        return jdbc.sql("SELECT count(*) " + ORDERS_WHERE)
+                .param("status", status).param("q", like(q)).param("today", today).param("year", year)
+                .param("all", includeTest)
+                .query(Long.class).single();
+    }
+
+    private static String like(String q) {
+        return q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase() + "%";
+    }
+
+    /** busyOnly: riders carrying or holding an order right now (load > 0). */
+    public List<Map<String, Object>> riders(boolean includeTest, boolean busyOnly, PageRequest page) {
         return jdbc.sql("""
-                        SELECT r.id, u.name, r.capacity, r.load, r.is_demo, r.batch_id IS NOT NULL AS test,
+                        SELECT r.id, u.name, u.phone, r.capacity, r.load, r.is_demo, r.batch_id IS NOT NULL AS test,
+                               p.vehicle_type, p.vehicle_number,
                                (SELECT count(*) FROM orders o WHERE o.rider_id = r.id AND o.status = 'DELIVERED'
                                   AND o.delivered_at >= date_trunc('day', now())) AS delivered_today
                         FROM riders r JOIN users u ON u.id = r.id
-                        WHERE (:all OR r.batch_id IS NULL)
-                        ORDER BY r.load DESC, u.name LIMIT :limit""")
-                .param("all", includeTest).param("limit", limit)
-                .query((rs, n) -> row(rs, "id", "name", "capacity", "load", "is_demo", "test", "delivered_today"))
+                        LEFT JOIN rider_profiles p ON p.rider_id = r.id
+                        WHERE (:all OR r.batch_id IS NULL) AND (NOT :busy OR r.load > 0)
+                        ORDER BY r.load DESC, u.name, r.id LIMIT :limit OFFSET :offset""")
+                .param("all", includeTest).param("busy", busyOnly)
+                .param("limit", page.size()).param("offset", page.offset())
+                .query((rs, n) -> row(rs, "id", "name", "phone", "capacity", "load", "is_demo", "test",
+                        "vehicle_type", "vehicle_number", "delivered_today"))
                 .list();
     }
 
-    public List<Map<String, Object>> restaurants(boolean includeTest, int limit) {
+    public long countRiders(boolean includeTest, boolean busyOnly) {
+        return jdbc.sql("SELECT count(*) FROM riders r WHERE (:all OR r.batch_id IS NULL) AND (NOT :busy OR r.load > 0)")
+                .param("all", includeTest).param("busy", busyOnly).query(Long.class).single();
+    }
+
+    public List<Map<String, Object>> restaurants(boolean includeTest, PageRequest page) {
         return jdbc.sql("""
                         SELECT r.id, u.name, r.cuisine, r.area, r.rating, r.is_demo, u.batch_id IS NOT NULL AS test,
                                count(o.id) FILTER (WHERE o.created_at >= date_trunc('day', now())) AS orders_today,
@@ -118,33 +148,63 @@ public class AdminRepository {
                         FROM restaurants r JOIN users u ON u.id = r.id LEFT JOIN orders o ON o.restaurant_id = r.id
                         WHERE (:all OR u.batch_id IS NULL)
                         GROUP BY r.id, u.name, r.cuisine, r.area, r.rating, r.is_demo, u.batch_id
-                        ORDER BY orders_today DESC, u.name LIMIT :limit""")
-                .param("all", includeTest).param("limit", limit)
+                        ORDER BY orders_today DESC, u.name, r.id LIMIT :limit OFFSET :offset""")
+                .param("all", includeTest).param("limit", page.size()).param("offset", page.offset())
                 .query((rs, n) -> row(rs, "id", "name", "cuisine", "area", "rating", "is_demo", "test",
                         "orders_today", "revenue_today", "open_orders"))
                 .list();
     }
 
-    public List<Map<String, Object>> customers(boolean includeTest, int limit) {
+    public long countRestaurants(boolean includeTest) {
+        return count("SELECT count(*) FROM restaurants r JOIN users u ON u.id = r.id WHERE (:all OR u.batch_id IS NULL)", includeTest);
+    }
+
+    /** year: inside that calendar year. A range (not extract(year ...)) so an index on the column can be used. */
+    private static final String YEAR_RANGE = """
+            (CAST(:year AS int) IS NULL OR (%1$s >= make_date(CAST(:year AS int), 1, 1)
+                                          AND %1$s < make_date(CAST(:year AS int) + 1, 1, 1)))""";
+
+    public List<Map<String, Object>> customers(boolean includeTest, Integer year, PageRequest page) {
         return jdbc.sql("""
                         SELECT u.id, u.name, u.phone, u.email, u.address_area AS area, u.created_at,
                                u.batch_id IS NOT NULL AS test, count(o.id) AS orders,
                                coalesce(sum(o.total) FILTER (WHERE o.paid), 0) AS spent
                         FROM users u LEFT JOIN orders o ON o.customer_id = u.id
-                        WHERE u.role = 'CUSTOMER' AND (:all OR u.batch_id IS NULL)
-                        GROUP BY u.id ORDER BY u.created_at DESC LIMIT :limit""")
-                .param("all", includeTest).param("limit", limit)
+                        WHERE u.role = 'CUSTOMER' AND (:all OR u.batch_id IS NULL) AND """ + YEAR_RANGE.formatted("u.created_at") + """
+                        GROUP BY u.id ORDER BY u.created_at DESC, u.id LIMIT :limit OFFSET :offset""")
+                .param("all", includeTest).param("year", year).param("limit", page.size()).param("offset", page.offset())
                 .query((rs, n) -> row(rs, "id", "name", "phone", "email", "area", "created_at", "test", "orders", "spent"))
                 .list();
     }
 
-    public List<Map<String, Object>> payments(int limit) {
+    public long countCustomers(boolean includeTest, Integer year) {
+        return jdbc.sql("SELECT count(*) FROM users WHERE role = 'CUSTOMER' AND (:all OR batch_id IS NULL) AND "
+                        + YEAR_RANGE.formatted("created_at"))
+                .param("all", includeTest).param("year", year).query(Long.class).single();
+    }
+
+    public List<Map<String, Object>> payments(Integer year, PageRequest page) {
         return jdbc.sql("""
                         SELECT p.event_id, p.order_id, p.type, p.amount, p.outcome, p.received_at
-                        FROM payment_events p ORDER BY p.received_at DESC LIMIT :limit""")
-                .param("limit", limit)
+                        FROM payment_events p WHERE """ + YEAR_RANGE.formatted("p.received_at") + """
+                        ORDER BY p.received_at DESC, p.event_id LIMIT :limit OFFSET :offset""")
+                .param("year", year).param("limit", page.size()).param("offset", page.offset())
                 .query((rs, n) -> row(rs, "event_id", "order_id", "type", "amount", "outcome", "received_at"))
                 .list();
+    }
+
+    public long countPayments(Integer year) {
+        return jdbc.sql("SELECT count(*) FROM payment_events WHERE " + YEAR_RANGE.formatted("received_at"))
+                .param("year", year).query(Long.class).single();
+    }
+
+    /** Years that have data, newest first: this year back to the first order's year. */
+    public List<Integer> years() {
+        return jdbc.sql("""
+                        SELECT generate_series(extract(year FROM now())::int,
+                               coalesce(extract(year FROM (SELECT min(created_at) FROM orders))::int,
+                                        extract(year FROM now())::int), -1)""")
+                .query(Integer.class).list();
     }
 
     public List<Map<String, Object>> offersForOrder(UUID orderId) {

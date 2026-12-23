@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { navigate } from '../customer/router.js';
 
 const money = v => `₹${Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 const nice = s => s.replaceAll('_', ' ').toLowerCase();
@@ -30,14 +31,16 @@ export default function Overview({ token, includeTest }) {
   return (
     <div className="a-grid">
       <section className="a-tiles">
-        <Tile label="Orders today" value={today.orders_today} />
-        <Tile label="Revenue today (paid)" value={money(today.revenue_today)} />
-        <Tile label="Active orders" value={counts.active_orders} />
-        <Tile label="Delivered today" value={today.delivered_today} />
-        <Tile label="Avg delivery time" value={today.avg_delivery_minutes == null ? '—' : `${today.avg_delivery_minutes} min`} />
-        <Tile label="READY → first offer (p50)" value={today.p50_ready_to_offer_ms == null ? '—' : `${today.p50_ready_to_offer_ms} ms`} />
-        <Tile label="Riders online / busy" value={`${counts.online_riders} / ${counts.busy_riders}`} />
-        <Tile label="Customers · Restaurants" value={`${counts.customers} · ${counts.restaurants}`} />
+        <Tile label="Orders today" value={today.orders_today} to="/admin/orders?today=1" />
+        <Tile label="Revenue today (paid)" value={money(today.revenue_today)} to="/admin/payments" />
+        <Tile label="Active orders" value={counts.active_orders} to="/admin/orders?status=ACTIVE" />
+        <Tile label="Delivered today" value={today.delivered_today} to="/admin/orders?status=DELIVERED&today=1" />
+        <Tile label="Avg delivery time" value={today.avg_delivery_minutes == null ? '—' : `${today.avg_delivery_minutes} min`} to="/admin/orders?status=DELIVERED" />
+        <Tile label="Waiting for a rider (READY)" value={today.p50_ready_to_offer_ms == null ? '—' : `p50 ${today.p50_ready_to_offer_ms} ms`} to="/admin/orders?status=READY" />
+        <Tile label="Riders online / busy" value={`${counts.online_riders} / ${counts.busy_riders}`} to="/admin/riders?busy=1" />
+        <Tile label="Restaurants" value={counts.restaurants} to="/admin/restaurants" />
+        <Tile label="Customers" value={counts.customers} to="/admin/customers" />
+        <Tile label="All riders" value={counts.riders} to="/admin/riders" />
       </section>
 
       <section className="a-card a-wide">
@@ -66,12 +69,14 @@ export default function Overview({ token, includeTest }) {
   );
 }
 
-function Tile({ label, value }) {
+/** A KPI card; clicking it opens the list behind the number, already filtered. */
+function Tile({ label, value, to }) {
   return (
-    <div className="a-tile">
+    <button type="button" className="a-tile a-tile-link" onClick={() => navigate(to)} title="Open the list">
       <small>{label}</small>
       <b>{value}</b>
-    </div>
+      <span className="a-tile-go">View →</span>
+    </button>
   );
 }
 

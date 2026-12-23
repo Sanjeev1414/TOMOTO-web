@@ -44,6 +44,42 @@ class AdminTest extends IntegrationTest {
     }
 
     @Test
+    void listsArePagedTenPerPage() {
+        JsonNode a = api.actors(0, 1, 12, 12.9719, 77.6412);
+        String admin = adminToken();
+
+        JsonNode first = api.get("/api/admin/customers?include_test=true", admin).body();
+        assertThat(first.get("customers")).hasSize(10);
+        assertThat(first.get("total").asLong()).isEqualTo(12);
+        assertThat(first.get("total_pages").asLong()).isEqualTo(2);
+        JsonNode second = api.get("/api/admin/customers?include_test=true&page=2", admin).body();
+        assertThat(second.get("customers")).hasSize(2);
+        assertThat(second.get("page").asInt()).isEqualTo(2);
+        // No row is on both pages (ORDER BY ends with the id, so the order is stable).
+        assertThat(first.get("customers").toString()).doesNotContain(second.get("customers").get(0).get("id").asString());
+
+        assertThat(api.get("/api/admin/customers?size=51", admin).status()).isEqualTo(400);
+        assertThat(api.get("/api/admin/customers?page=0", admin).status()).isEqualTo(400);
+
+        // Dashboard cards open filtered lists: ACTIVE (not delivered/cancelled) + created today.
+        String orderId = api.readyOrder(Api.actor(a.get("customers").get(0)), Api.actor(a.get("restaurants").get(0)));
+        JsonNode active = api.get("/api/admin/orders?include_test=true&status=ACTIVE&today=true", admin).body();
+        assertThat(active.get("total").asLong()).isEqualTo(1);
+        assertThat(active.get("orders").get(0).get("id").asString()).isEqualTo(orderId);
+        assertThat(api.get("/api/admin/orders?include_test=true&status=DELIVERED", admin).body().get("total").asLong()).isZero();
+
+        // Year filter: this year has the order and the 12 customers, an old year has nothing.
+        int thisYear = java.time.Year.now().getValue();
+        JsonNode years = api.get("/api/admin/years", admin).body().get("years");
+        assertThat(years.get(0).asInt()).isEqualTo(thisYear);
+        assertThat(api.get("/api/admin/orders?include_test=true&year=" + thisYear, admin).body().get("total").asLong()).isEqualTo(1);
+        assertThat(api.get("/api/admin/orders?include_test=true&year=2001", admin).body().get("total").asLong()).isZero();
+        assertThat(api.get("/api/admin/customers?include_test=true&year=" + thisYear, admin).body().get("total").asLong()).isEqualTo(12);
+        assertThat(api.get("/api/admin/payments?year=2001", admin).body().get("total").asLong()).isZero();
+        assertThat(api.get("/api/admin/orders?year=1999", admin).status()).isEqualTo(400);
+    }
+
+    @Test
     void nonAdminsAreRefused() {
         JsonNode a = api.actors(0, 0, 1, 12.97, 77.6);
         Response r = api.get("/api/admin/stats", Api.actor(a.get("customers").get(0)).token());

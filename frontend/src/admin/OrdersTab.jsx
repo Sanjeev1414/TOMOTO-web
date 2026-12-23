@@ -1,26 +1,30 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { Pager, YearSelect, query, usePagedList } from './Tables.jsx';
 
-const STATUSES = ['', 'PLACED', 'ACCEPTED', 'READY', 'PICKED_UP', 'DELIVERED', 'CANCELLED'];
+const STATUSES = ['', 'ACTIVE', 'PLACED', 'ACCEPTED', 'READY', 'PICKED_UP', 'DELIVERED', 'CANCELLED'];
 const nice = s => (s || '').replaceAll('_', ' ').toLowerCase();
 
+// Filters can arrive from a dashboard card: /admin/orders?status=DELIVERED&today=1
 export default function OrdersTab({ token, includeTest }) {
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(() => (STATUSES.includes(query('status')) ? query('status') : ''));
+  const [today, setToday] = useState(query('today') === '1');
+  const [year, setYear] = useState('');
   const [q, setQ] = useState('');
-  const [rows, setRows] = useState(null);
+  const [search, setSearch] = useState('');
   const [open, setOpen] = useState(null);
-  const [error, setError] = useState('');
 
-  useEffect(() => {
-    let alive = true;
-    const qs = new URLSearchParams({ include_test: includeTest, limit: 100 });
-    if (status) qs.set('status', status);
-    if (q.trim()) qs.set('q', q.trim());
-    const load = () => api(`/api/admin/orders?${qs}`, { token }).then(r => alive && setRows(r.orders)).catch(e => alive && setError(e.message));
-    const t = setTimeout(load, 250); // small debounce while typing
-    const live = setInterval(load, 5000);
-    return () => { alive = false; clearTimeout(t); clearInterval(live); };
-  }, [token, includeTest, status, q]);
+  useEffect(() => { // small debounce while typing
+    const t = setTimeout(() => setSearch(q.trim()), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const qs = new URLSearchParams({ include_test: includeTest, today });
+  if (status) qs.set('status', status);
+  if (search) qs.set('q', search);
+  if (year) qs.set('year', year);
+  const list = usePagedList(`/api/admin/orders?${qs}`, 'orders', token);
+  const rows = list.rows;
 
   return (
     <div>
@@ -28,9 +32,11 @@ export default function OrdersTab({ token, includeTest }) {
         {STATUSES.map(s => (
           <button key={s || 'all'} className={status === s ? 'on' : ''} onClick={() => setStatus(s)}>{s ? nice(s) : 'all'}</button>
         ))}
+        <button className={today ? 'on' : ''} onClick={() => setToday(t => !t)}>📅 today only</button>
+        <YearSelect token={token} value={year} onChange={setYear} />
         <input placeholder="Search order id, customer, phone, restaurant" value={q} onChange={e => setQ(e.target.value)} maxLength={60} />
       </div>
-      {error && <p className="a-error">{error}</p>}
+      {list.error && <p className="a-error">{list.error}</p>}
       <div className="a-card a-table-wrap">
         <table className="a-table">
           <thead><tr><th>Order</th><th>Status</th><th>Customer</th><th>Restaurant</th><th>Rider</th><th>Total</th><th>Placed</th></tr></thead>
@@ -49,6 +55,7 @@ export default function OrdersTab({ token, includeTest }) {
           </tbody>
         </table>
         {rows?.length === 0 && <p className="a-muted a-pad">No orders match.</p>}
+        <Pager page={list.page} totalPages={list.totalPages} total={list.total} onPage={list.setPage} />
       </div>
       {open && <OrderDrawer id={open} token={token} onClose={() => setOpen(null)} />}
     </div>

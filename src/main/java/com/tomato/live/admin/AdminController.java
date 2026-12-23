@@ -59,13 +59,18 @@ public class AdminController {
     }
 
     @GetMapping("/orders")
+    @Operation(summary = "Orders, newest first, 10 per page. status: one status or ACTIVE; today=true: since midnight; year=2026")
     public Map<String, Object> orders(
-            @RequestParam(required = false) @Pattern(regexp = "PLACED|ACCEPTED|READY|PICKED_UP|DELIVERED|CANCELLED") String status,
+            @RequestParam(required = false) @Pattern(regexp = "PLACED|ACCEPTED|READY|PICKED_UP|DELIVERED|CANCELLED|ACTIVE") String status,
             @RequestParam(required = false) @Size(max = 60) String q,
+            @RequestParam(defaultValue = "false") boolean today,
+            @RequestParam(required = false) @Min(2000) @Max(2100) Integer year,
             @RequestParam(name = "include_test", defaultValue = "false") boolean includeTest,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int limit,
-            @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int offset) {
-        return Map.of("orders", admin.orders(status, q, includeTest, limit, offset));
+            @RequestParam(defaultValue = "1") @Min(1) @Max(100000) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(PageRequest.MAX_SIZE) int size) {
+        PageRequest p = new PageRequest(page, size);
+        return p.body("orders", admin.orders(status, q, today, year, includeTest, p),
+                admin.countOrders(status, q, today, year, includeTest));
     }
 
     @GetMapping("/orders/{id}")
@@ -83,27 +88,52 @@ public class AdminController {
     }
 
     @GetMapping("/riders")
-    public Map<String, List<Map<String, Object>>> riders(@RequestParam(name = "include_test", defaultValue = "false") boolean includeTest) {
-        List<Map<String, Object>> rows = admin.riders(includeTest, 200).stream().map(r -> {
+    @Operation(summary = "Riders, busiest first, 10 per page. busy=true: only riders with load > 0")
+    public Map<String, Object> riders(@RequestParam(name = "include_test", defaultValue = "false") boolean includeTest,
+                                      @RequestParam(defaultValue = "false") boolean busy,
+                                      @RequestParam(defaultValue = "1") @Min(1) @Max(100000) int page,
+                                      @RequestParam(defaultValue = "10") @Min(1) @Max(PageRequest.MAX_SIZE) int size) {
+        PageRequest p = new PageRequest(page, size);
+        // Online status lives in Redis: one ZSCORE per row of THIS page only (at most 50).
+        List<Map<String, Object>> rows = admin.riders(includeTest, busy, p).stream().map(r -> {
             Map<String, Object> m = new LinkedHashMap<>(r);
             m.put("online", locations.isOnline((UUID) r.get("id")));
             return m;
         }).toList();
-        return Map.of("riders", rows);
+        return p.body("riders", rows, admin.countRiders(includeTest, busy));
     }
 
     @GetMapping("/restaurants")
-    public Map<String, List<Map<String, Object>>> restaurants(@RequestParam(name = "include_test", defaultValue = "false") boolean includeTest) {
-        return Map.of("restaurants", admin.restaurants(includeTest, 200));
+    @Operation(summary = "Restaurants, most orders today first, 10 per page")
+    public Map<String, Object> restaurants(@RequestParam(name = "include_test", defaultValue = "false") boolean includeTest,
+                                           @RequestParam(defaultValue = "1") @Min(1) @Max(100000) int page,
+                                           @RequestParam(defaultValue = "10") @Min(1) @Max(PageRequest.MAX_SIZE) int size) {
+        PageRequest p = new PageRequest(page, size);
+        return p.body("restaurants", admin.restaurants(includeTest, p), admin.countRestaurants(includeTest));
     }
 
     @GetMapping("/customers")
-    public Map<String, List<Map<String, Object>>> customers(@RequestParam(name = "include_test", defaultValue = "false") boolean includeTest) {
-        return Map.of("customers", admin.customers(includeTest, 200));
+    @Operation(summary = "Customers, newest first, 10 per page. year: joined in that year")
+    public Map<String, Object> customers(@RequestParam(name = "include_test", defaultValue = "false") boolean includeTest,
+                                         @RequestParam(required = false) @Min(2000) @Max(2100) Integer year,
+                                         @RequestParam(defaultValue = "1") @Min(1) @Max(100000) int page,
+                                         @RequestParam(defaultValue = "10") @Min(1) @Max(PageRequest.MAX_SIZE) int size) {
+        PageRequest p = new PageRequest(page, size);
+        return p.body("customers", admin.customers(includeTest, year, p), admin.countCustomers(includeTest, year));
     }
 
     @GetMapping("/payments")
-    public Map<String, List<Map<String, Object>>> payments() {
-        return Map.of("payments", admin.payments(100));
+    @Operation(summary = "Payment webhook events, newest first, 10 per page. year: received in that year")
+    public Map<String, Object> payments(@RequestParam(required = false) @Min(2000) @Max(2100) Integer year,
+                                        @RequestParam(defaultValue = "1") @Min(1) @Max(100000) int page,
+                                        @RequestParam(defaultValue = "10") @Min(1) @Max(PageRequest.MAX_SIZE) int size) {
+        PageRequest p = new PageRequest(page, size);
+        return p.body("payments", admin.payments(year, p), admin.countPayments(year));
+    }
+
+    @GetMapping("/years")
+    @Operation(summary = "Years that have orders, newest first (for the year filter)")
+    public Map<String, List<Integer>> years() {
+        return Map.of("years", admin.years());
     }
 }
