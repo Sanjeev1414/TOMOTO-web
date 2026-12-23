@@ -85,11 +85,12 @@ public class AuthService {
     }
 
     private boolean isAdmin(String email, String password) {
-        String adminPassword = props.adminPassword();
-        if (adminPassword == null || adminPassword.isBlank()) {
+        // Trim: values pasted into a hosting dashboard often carry an invisible space or newline.
+        String adminPassword = props.adminPassword() == null ? "" : props.adminPassword().strip();
+        if (adminPassword.isEmpty() || props.adminEmail() == null) {
             return false; // admin login disabled until ADMIN_PASSWORD is set
         }
-        return constantTimeEquals(email, props.adminEmail().toLowerCase(Locale.ROOT))
+        return constantTimeEquals(email, props.adminEmail().strip().toLowerCase(Locale.ROOT))
                 & constantTimeEquals(password, adminPassword);
     }
 
