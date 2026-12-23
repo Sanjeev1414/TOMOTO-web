@@ -44,7 +44,7 @@ public class DemoRepository {
     }
 
     public List<DemoRider> demoRiders() {
-        return jdbc.sql("SELECT u.id, u.lat, u.lng FROM riders r JOIN users u ON u.id = r.id WHERE r.is_demo")
+        return jdbc.sql("SELECT u.id, u.lat, u.lng FROM riders r JOIN users u ON u.id = r.id WHERE r.is_demo AND r.automated")
                 .query((rs, n) -> new DemoRider(rs.getObject("id", UUID.class), new GeoPoint(rs.getDouble("lat"), rs.getDouble("lng"))))
                 .list();
     }
@@ -52,7 +52,7 @@ public class DemoRepository {
     public List<PendingOffer> pendingDemoOffers() {
         return jdbc.sql("""
                         SELECT f.id, f.rider_id, f.created_at FROM offers f JOIN riders r ON r.id = f.rider_id
-                        WHERE r.is_demo AND f.status = 'PENDING' AND f.expires_at > clock_timestamp()""")
+                        WHERE r.is_demo AND r.automated AND f.status = 'PENDING' AND f.expires_at > clock_timestamp()""")
                 .query((rs, n) -> new PendingOffer(rs.getObject("id", UUID.class), rs.getObject("rider_id", UUID.class),
                         rs.getTimestamp("created_at").toInstant()))
                 .list();

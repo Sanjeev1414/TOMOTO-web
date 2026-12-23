@@ -41,7 +41,7 @@ class DemoJourneyTest extends IntegrationTest {
         UUID restaurant = Api.actor(a.get("restaurants").get(0)).id();
         UUID rider = Api.actor(a.get("riders").get(0)).id();
         jdbc.sql("UPDATE restaurants SET is_demo = true WHERE id = :id").param("id", restaurant).update();
-        jdbc.sql("UPDATE riders SET is_demo = true WHERE id = :id").param("id", rider).update();
+        jdbc.sql("UPDATE riders SET is_demo = true, automated = true WHERE id = :id").param("id", rider).update();
         jdbc.sql("UPDATE users SET batch_id = NULL WHERE id IN (:r, :d)").param("r", restaurant).param("d", rider).update();
 
         String token = customerWithProfile();

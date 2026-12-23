@@ -131,6 +131,9 @@ public class DemoAutomation {
             return;
         }
         UUID riderId = o.riderId();
+        if (!riderPositions.containsKey(riderId)) {
+            return; // a real rider who signed up in the app: the person drives, not this automation
+        }
         GeoPoint target = "READY".equals(o.status()) ? o.pickup() : o.drop();
         GeoPoint from = riderPositions.getOrDefault(riderId, o.pickup());
         GeoPoint next = stepTowards(from, target, RIDER_SPEED_MPS * seconds);

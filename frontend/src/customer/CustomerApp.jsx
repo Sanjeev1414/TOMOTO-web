@@ -9,6 +9,7 @@ import OrderPage from './OrderPage.jsx';
 import OrdersPage from './OrdersPage.jsx';
 import OffersPage from './OffersPage.jsx';
 import HelpPage from './HelpPage.jsx';
+import RiderApp from '../rider/RiderApp.jsx';
 import { QtyControl, ReplaceCartDialog, ViewCartBar } from './CartWidgets.jsx';
 import { BottomNav, Footer, Header, MiniHeader, Sidebar } from './Layout.jsx';
 import { useCart } from './useCart.js';
@@ -22,7 +23,8 @@ export default function CustomerApp() {
   const [session, setSession] = useState(loadSession);
   const [search, setSearch] = useState('');
   const path = usePath();
-  const cartApi = useCart(session?.profileComplete ? session.token : null);
+  const isRider = session?.user?.role === 'rider';
+  const cartApi = useCart(session?.profileComplete && !isRider ? session.token : null);
 
   if (!session) {
     return <LoginPage onLogin={login => { setSession(saveSession(login)); navigate('/'); }} />;
@@ -33,6 +35,9 @@ export default function CustomerApp() {
     setSession(null);
     navigate('/login');
   }
+
+  // Delivery partners logged in through the "Deliver & earn" tab get the rider app.
+  if (isRider) return <RiderApp session={session} onLogout={logout} />;
 
   if (!session.profileComplete) {
     return (

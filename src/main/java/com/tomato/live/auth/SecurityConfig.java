@@ -50,6 +50,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/orders").hasRole("CUSTOMER")
                         .requestMatchers("/api/cart", "/api/cart/**", "/api/coupons", "/api/payments/mock/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/riders/**").hasAnyRole("RIDER", "ADMIN")
+                        .requestMatchers("/api/rider/**").hasRole("RIDER")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .oauth2ResourceServer(oauth -> oauth

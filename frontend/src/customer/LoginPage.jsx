@@ -1,8 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 
-// Two steps: 1) phone number -> "Send OTP", 2) six code boxes -> "Verify".
+// The brand panel's text for each tab: customers order food, delivery partners earn by delivering.
+const BRAND = {
+  customer: {
+    title: <>Hot food,<br /><span className="c-underline">tracked live.</span></>,
+    text: 'Order from the best kitchens in Bengaluru and watch your rider on the map, minute by minute.',
+    points: [['⚡', 'Nearest free rider assigned in milliseconds'], ['📍', 'Live rider location with an updating ETA'],
+      ['🤖', 'AI support that only states real order facts']],
+  },
+  rider: {
+    title: <>Ride with us,<br /><span className="c-underline">earn every trip.</span></>,
+    text: 'Become a Tomato delivery partner: go online when you like, get orders near you, deliver and get paid.',
+    points: [['🛵', 'Bike, scooter, EV or cycle'], ['⏱️', 'Accept an order within 30 seconds'],
+      ['🗺️', 'Pickup and drop directions for every trip']],
+  },
+};
+
+// Tab: "Order food" (customer) or "Deliver with Tomato" (rider). Then two steps:
+// 1) phone number -> "Send OTP", 2) six code boxes -> "Verify". The tab is sent as role with the code.
 export default function LoginPage({ onLogin }) {
+  const [role, setRole] = useState('customer');
   const [step, setStep] = useState('phone');
   const [phone, setPhone] = useState('');
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
@@ -40,7 +58,7 @@ export default function LoginPage({ onLogin }) {
     setError('');
     setBusy(true);
     try {
-      const login = await api('/api/auth/otp/verify', { method: 'POST', body: { phone, otp: code } });
+      const login = await api('/api/auth/otp/verify', { method: 'POST', body: { phone, otp: code, role } });
       onLogin(login);
     } catch (err) {
       setError(err.message);
@@ -74,30 +92,42 @@ export default function LoginPage({ onLogin }) {
     if (e.key === 'Backspace' && !digits[i] && i > 0) boxes.current[i - 1]?.focus();
   }
 
+  const brand = BRAND[role];
+  const floaters = role === 'rider' ? ['🛵', '📦', '🗺️', '🍕', '💰', '🛵', '📍', '🍔'] : ['🍕', '🍛', '🥗', '🍔', '🍨', '🥞', '🍜', '🧋'];
   return (
-    <div className="c-login">
+    <div className={`c-login${role === 'rider' ? ' c-login-rider' : ''}`}>
       <section className="c-login-brand">
-        <div className="c-logo"><span>🍅</span> Tomato</div>
-        <h1>Hot food,<br /><span className="c-underline">tracked live.</span></h1>
-        <p>Order from the best kitchens in Bengaluru and watch your rider on the map, minute by minute.</p>
+        <div className="c-logo"><span>🍅</span> Tomato{role === 'rider' && <small className="c-partner-tag">PARTNER</small>}</div>
+        <h1 key={role}>{brand.title}</h1>
+        <p>{brand.text}</p>
         <ul>
-          <li><span>⚡</span> Nearest free rider assigned in milliseconds</li>
-          <li><span>📍</span> Live rider location with an updating ETA</li>
-          <li><span>🤖</span> AI support that only states real order facts</li>
+          {brand.points.map(([icon, text]) => <li key={text}><span>{icon}</span> {text}</li>)}
         </ul>
         <div className="c-floaters" aria-hidden="true">
-          {['🍕', '🍛', '🥗', '🍔', '🍨', '🥞', '🍜', '🧋'].map((e, i) => (
-            <span key={e} style={{ '--i': i }}>{e}</span>
+          {floaters.map((e, i) => (
+            <span key={`${e}${i}`} style={{ '--i': i }}>{e}</span>
           ))}
         </div>
       </section>
 
       <section className="c-login-panel">
         <div className="c-card c-login-card">
+          {step === 'phone' && (
+            <div className="c-role-tabs" role="tablist" aria-label="I want to">
+              {[['customer', '🍽️', 'Order food'], ['rider', '🛵', 'Deliver & earn']].map(([key, icon, label]) => (
+                <button key={key} type="button" role="tab" aria-selected={role === key}
+                        className={role === key ? 'active' : ''} onClick={() => { setRole(key); setError(''); }}>
+                  <span>{icon}</span> {label}
+                </button>
+              ))}
+            </div>
+          )}
           {step === 'phone' ? (
             <form onSubmit={sendOtp}>
-              <h2>Login or sign up</h2>
-              <p className="c-muted">We'll send a 6-digit code to your mobile.</p>
+              <h2>{role === 'rider' ? 'Delivery partner login' : 'Login or sign up'}</h2>
+              <p className="c-muted">
+                {role === 'rider' ? 'New partner? Sign up with your mobile, then add your vehicle details.' : "We'll send a 6-digit code to your mobile."}
+              </p>
               <label className="c-label" htmlFor="phone">Mobile number</label>
               <div className="c-phone">
                 <span>🇮🇳 +91</span>
@@ -114,7 +144,7 @@ export default function LoginPage({ onLogin }) {
             <div>
               <button className="c-link" onClick={() => { setStep('phone'); setError(''); }}>← Change number</button>
               <h2>Enter verification code</h2>
-              <p className="c-muted">Sent to +91 {phone}</p>
+              <p className="c-muted">Sent to +91 {phone} · {role === 'rider' ? 'delivery partner' : 'customer'}</p>
               {devOtp && (
                 <div className="c-devotp">
                   <span>Demo OTP: <b>{devOtp}</b></span>

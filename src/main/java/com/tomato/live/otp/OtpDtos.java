@@ -25,7 +25,8 @@ public final class OtpDtos {
     public record OtpVerify(
             @NotBlank @Size(max = 20) @JsonAlias({"mobile", "phone_number", "phoneNumber"}) String phone,
             @NotBlank @Pattern(regexp = "\\d{6}", message = "must be 6 digits") @JsonAlias({"code", "otp_code"}) String otp,
-            @Size(max = 100) String name) {
+            @Size(max = 100) String name,
+            @Pattern(regexp = "(?i)customer|rider", message = "must be customer or rider") String role) {
     }
 
     /** profileComplete = false: the app shows the "complete your profile" screen before anything else. */

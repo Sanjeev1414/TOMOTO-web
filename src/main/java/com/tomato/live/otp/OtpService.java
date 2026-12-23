@@ -2,6 +2,7 @@ package com.tomato.live.otp;
 
 import com.tomato.live.auth.AuthService;
 import com.tomato.live.auth.JwtService;
+import com.tomato.live.auth.Role;
 import com.tomato.live.auth.UserRepository;
 import com.tomato.live.auth.UserRepository.UserRow;
 import com.tomato.live.common.ApiException;
@@ -11,6 +12,7 @@ import com.tomato.live.otp.OtpDtos.OtpSent;
 import com.tomato.live.otp.OtpDtos.OtpVerify;
 import com.tomato.live.otp.OtpRepository.OtpRow;
 import com.tomato.live.profile.ProfileRepository;
+import com.tomato.live.rider.RiderProfileRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,7 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -42,6 +45,7 @@ public class OtpService {
 
     private static final Logger log = LoggerFactory.getLogger(OtpService.class);
     private static final String DEFAULT_NAME = "Tomato Foodie";
+    private static final String DEFAULT_RIDER_NAME = "Tomato Partner";
 
     /** What happened inside the verify transaction; errors are thrown AFTER commit so attempts are saved. */
     private sealed interface Outcome permits Success, Failure {
@@ -56,6 +60,7 @@ public class OtpService {
     private final OtpRepository otps;
     private final UserRepository users;
     private final ProfileRepository profiles;
+    private final RiderProfileRepository riderProfiles;
     private final JwtService jwt;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -63,11 +68,13 @@ public class OtpService {
     private final byte[] hmacKey;
     private final SecureRandom random = new SecureRandom();
 
-    public OtpService(OtpRepository otps, UserRepository users, ProfileRepository profiles, JwtService jwt,
+    public OtpService(OtpRepository otps, UserRepository users, ProfileRepository profiles,
+                      RiderProfileRepository riderProfiles, JwtService jwt,
                       TransactionTemplate tx, Clock clock, AppProperties props) {
         this.otps = otps;
         this.users = users;
         this.profiles = profiles;
+        this.riderProfiles = riderProfiles;
         this.jwt = jwt;
         this.tx = tx;
         this.clock = clock;
@@ -99,7 +106,8 @@ public class OtpService {
 
     public LoginResult verify(OtpVerify req) {
         String phone = PhoneNumber.normalize(req.phone());
-        Outcome outcome = tx.execute(status -> check(phone, req.otp(), req.name()));
+        Role wanted = "rider".equalsIgnoreCase(req.role()) ? Role.RIDER : Role.CUSTOMER;
+        Outcome outcome = tx.execute(status -> check(phone, req.otp(), req.name(), wanted));
         if (outcome instanceof Failure f) {
             Map<String, Object> details = f.remaining() == null ? Map.of() : Map.of("attempts_left", f.remaining());
             throw new ApiException(f.status(), f.code(), f.message(), details);
@@ -108,11 +116,18 @@ public class OtpService {
         UserRow u = s.user();
         return new LoginResult(u.id(), u.role().name().toLowerCase(Locale.ROOT), u.name(), u.phone(),
                 jwt.issue(u.id(), u.role(), AuthService.TOKEN_TTL), AuthService.TOKEN_TTL.toSeconds(), s.newUser(),
-                profiles.find(u.id()).map(p -> p.profileComplete()).orElse(false));
+                profileComplete(u));
+    }
+
+    /** Customers: profile set up. Riders: delivery-partner form submitted. */
+    private boolean profileComplete(UserRow u) {
+        return u.role() == Role.RIDER
+                ? riderProfiles.exists(u.id())
+                : profiles.find(u.id()).map(p -> p.profileComplete()).orElse(false);
     }
 
     /** Runs inside one transaction with the OTP row locked. */
-    private Outcome check(String phone, String code, String name) {
+    private Outcome check(String phone, String code, String name, Role wanted) {
         OtpRow row = otps.lockLatest(phone).orElse(null);
         if (row == null || clock.instant().isAfter(row.expiresAt())) {
             return new Failure(HttpStatus.UNAUTHORIZED, "OTP_EXPIRED", "The code has expired. Request a new one.", null);
@@ -127,13 +142,21 @@ public class OtpService {
             return new Failure(HttpStatus.UNAUTHORIZED, "INVALID_OTP", "Wrong code",
                     config.maxAttempts() - row.attempts() - 1);
         }
+        Optional<UserRow> existing = users.findByPhone(phone);
+        if (existing.isPresent() && existing.get().role() != wanted) {
+            // One phone = one account type. The code stays valid, so the user can switch tabs and verify again.
+            return new Failure(HttpStatus.CONFLICT, "PHONE_REGISTERED_AS_OTHER_ROLE",
+                    "This number is registered as a " + existing.get().role().name().toLowerCase(Locale.ROOT)
+                            + ". Use the other login tab or another number.", null);
+        }
         otps.delete(row.id()); // single use
-        return users.findByPhone(phone)
+        return existing
                 .<Outcome>map(u -> new Success(u, false))
                 .orElseGet(() -> {
                     UUID id = UUID.randomUUID();
-                    String displayName = name == null || name.isBlank() ? DEFAULT_NAME : name.trim();
-                    users.insertPhoneCustomer(id, displayName, phone);
+                    String fallback = wanted == Role.RIDER ? DEFAULT_RIDER_NAME : DEFAULT_NAME;
+                    String displayName = name == null || name.isBlank() ? fallback : name.trim();
+                    users.insertPhoneUser(id, wanted, displayName, phone);
                     return new Success(users.findById(id).orElseThrow(), true);
                 });
     }

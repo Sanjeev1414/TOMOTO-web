@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import 'leaflet/dist/leaflet.css';
 import './customer/customer.css';
 import './admin/admin.css';
+import './rider/rider.css';
 import './phone-frame.css';
 import CustomerApp from './customer/CustomerApp.jsx';
 import AdminApp from './admin/AdminApp.jsx';

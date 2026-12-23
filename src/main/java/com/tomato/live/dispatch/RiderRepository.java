@@ -42,9 +42,11 @@ public class RiderRepository {
      * Hard rule: demo orders only go to demo riders, all other orders never go to demo riders.
      * Order of preference:
      * 1. same eval batch as the order (so leftover riders from older test runs do not get offers),
-     * 2. bonus batching: rider already carrying a not-yet-picked-up order from the same restaurant
+     * 2. riders who signed up in the app before the automated demo riders (only matters for demo orders;
+     * every other rider has automated = false),
+     * 3. bonus batching: rider already carrying a not-yet-picked-up order from the same restaurant
      * whose drop point is close to this order's drop point,
-     * 3. distance (position in the ids array).
+     * 4. distance (position in the ids array).
      * SKIP LOCKED: if another worker is locking a rider right now, skip it instead of waiting.
      */
     public Optional<UUID> lockBestAvailable(List<UUID> nearestFirst, UUID orderId, UUID batchId,
@@ -63,6 +65,7 @@ public class RiderRepository {
                                           WHERE f.order_id = :orderId AND f.rider_id = r.id
                                             AND f.expires_at > now() - interval '2 minutes')
                         ORDER BY (r.batch_id IS NOT DISTINCT FROM CAST(:batchId AS uuid)) DESC,
+                                 r.automated,
                                  EXISTS (SELECT 1 FROM orders o
                                          WHERE o.rider_id = r.id AND o.status = 'READY'
                                            AND o.restaurant_id = :restaurantId

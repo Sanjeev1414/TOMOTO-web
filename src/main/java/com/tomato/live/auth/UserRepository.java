@@ -81,8 +81,13 @@ public class UserRepository {
 
     /** New customer from OTP login. The unique index on phone stops duplicates. */
     public void insertPhoneCustomer(UUID id, String name, String phone) {
-        jdbc.sql("INSERT INTO users (id, role, name, phone) VALUES (:id, 'CUSTOMER', :name, :phone)")
-                .param("id", id).param("name", name).param("phone", phone).update();
+        insertPhoneUser(id, Role.CUSTOMER, name, phone);
+    }
+
+    /** OTP sign-up: only CUSTOMER or RIDER can be created this way (the caller checks). */
+    public void insertPhoneUser(UUID id, Role role, String name, String phone) {
+        jdbc.sql("INSERT INTO users (id, role, name, phone) VALUES (:id, :role, :name, :phone)")
+                .param("id", id).param("role", role.name()).param("name", name).param("phone", phone).update();
     }
 
     private static void setNullableDouble(java.sql.PreparedStatement ps, int index, Double value)
