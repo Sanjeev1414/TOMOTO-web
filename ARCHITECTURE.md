@@ -25,7 +25,7 @@ and every app instance pushes it to its own SSE connections. A rolled-back chang
 
 ## Data model
 
-All tables are created by Flyway (`src/main/resources/db/migration/V1..V5`). Money is `numeric`, never `double`.
+All tables are created by Flyway (`src/main/resources/db/migration/V1..V6`). Money is `numeric`, never `double`.
 
 ```
 users (1) ──< orders >── (1) restaurants ──< menu_items
@@ -35,6 +35,7 @@ users (1) ──< orders >── (1) restaurants ──< menu_items
   │             ├── dispatch_jobs (0..1)      (the queue)
   │             ├──< dispatch_decisions       ("why this rider?")
   │             └──< payment_events           (webhook idempotency)
+  ├── riders (0..1) ── rider_profiles (0..1) (delivery partners who signed up in the app)
   ├── carts (0..1) ──< cart_items >── menu_items
   │        └── coupons
   └── otp_codes (by phone)
@@ -45,7 +46,8 @@ users (1) ──< orders >── (1) restaurants ──< menu_items
 | `users` | id, role, email, phone, name, lat/lng (home or shop), batch_id, address fields, food_pref | role CHECK; email and phone UNIQUE |
 | `restaurants` | id (= users.id), prep_minutes, cuisine, area, rating, is_demo | prep_minutes 1..180 |
 | `menu_items` | restaurant_id, name, price, category, is_veg, available | price > 0 |
-| `riders` | id (= users.id), **capacity, load**, batch_id, is_demo | **`CHECK (load BETWEEN 0 AND capacity)`** |
+| `riders` | id (= users.id), **capacity, load**, batch_id, is_demo, automated (seeded demo bots) | **`CHECK (load BETWEEN 0 AND capacity)`** |
+| `rider_profiles` | rider_id, vehicle_type, vehicle_number, licence_number, work_area | vehicle type CHECK; a motor vehicle must have number + licence |
 | `orders` | customer_id, restaurant_id, rider_id, status, **total**, paid, items (jsonb), pickup/drop coords, idempotency_key, request_hash, bill columns (subtotal, discount, delivery_fee, taxes, coupon_code), one timestamp per stage | status CHECK; **`UNIQUE (customer_id, idempotency_key)`**; total >= 0 |
 | `order_events` | order_id, from_status, to_status, actor_id, actor_role, note, created_at | append only: the timeline |
 | `offers` | order_id, rider_id, status (PENDING / ACCEPTED / EXPIRED / REJECTED / CANCELLED / COMPLETED), expires_at | **`UNIQUE INDEX one_live_offer_per_order ON offers(order_id) WHERE status IN ('PENDING','ACCEPTED')`** |

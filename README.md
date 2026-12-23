@@ -23,6 +23,7 @@ Java 21 · Spring Boot 4.2 · PostgreSQL (Neon) · Redis (Render Key Value) · J
 | Who | How to log in |
 |-----|---------------|
 | **Customer** (web or app) | Any 10-digit mobile number -> "Send OTP". There is no SMS provider, so the demo OTP is shown on screen (`OTP_DEV_MODE=true`). First login asks for name and address. |
+| **Delivery partner (rider)** | Login page -> "Deliver & earn" tab -> any 10-digit mobile + on-screen OTP -> vehicle form -> switch **Online**. Then place an order in the customer app (another browser) from a restaurant near your work area: the offer appears with a 30-second countdown. Riders who sign up in the app only get app orders, never the graders' orders. |
 | **Admin** | https://tomoto.onrender.com/admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the deployment's environment. The password is not in this public repo; it is given to the organisers with the submission. |
 | **Restaurants, riders, customers for API tests** | `POST /api/eval/actors` creates them and returns a JWT for each (enabled on the live URL): |
 
@@ -58,6 +59,7 @@ Payment webhook secret on the live deployment: `whsec_aiopen_r2_test`. Sign a te
 | Bonus: batching (same restaurant, close drop points) | ✅ done | `dispatch/DispatchMatcher` |
 | Bonus: ops/admin dashboard, invariants endpoint, "why this rider?" log | ✅ done | `admin/`, `ops/`, `frontend/src/admin` |
 | Extra: customer web + mobile app (OTP login, profile, menu, cart, coupons, card/UPI form, live map, PDF bill) | ✅ done | `frontend/`, `cart/`, `otp/`, `profile/` |
+| Extra: delivery-partner app (OTP sign-up as rider, vehicle form, online switch with 5 s pings, offers with countdown, accept / skip, picked up / delivered) | ✅ done | `rider/`, `frontend/src/rider` |
 | Bonus: surge-aware assignment | ❌ not done | listed under known limits |
 | ETA on a road network | ❌ not done | straight line x 1.3, labelled as an estimate |
 | Dispatch numbers measured on the live URL | ⏳ pending | local numbers below |
@@ -260,6 +262,7 @@ and every failure in [docs/JOURNAL.md](docs/JOURNAL.md). I reviewed each feature
 | 21 Dec | Customer app (OTP, profile, cart, coupons, payment form, tracking map, PDF bill), admin dashboard | tests (checkout double tap) + screenshots in a headless browser | checkout checked the idempotency key before locking the cart (4 of 5 double taps got 400) |
 | 22 Dec | Render + Neon deployment, mobile app as a static site, Gemini provider | smoke script against the live URL (all graded checks pass) | put a `region` on a static site (not allowed); the app build had no backend URL ("reading 'dev_otp'" error) |
 | 22 Dec | This README's test logins, feature status, AI log; ARCHITECTURE.md data model | read against the migrations and code | none found |
+| 22 Dec | Delivery-partner app: rider tab on login, vehicle form (V6), rider home | `RiderOnboardingTest` (4 tests) + an end-to-end run on localhost: app rider got the app order, delivered it, invariants ok | my test expected 200 from the location ping; the API answers 202 |
 
 The product's own AI feature (`POST /api/support/ask`) uses Gemini (REST `generateContent` with function calling) or
 Claude (official Anthropic Java SDK). The LLM only writes the sentence; the facts come from the three tools, which check access in code.

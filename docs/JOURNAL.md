@@ -91,3 +91,23 @@ AI assistant used: Claude (Claude Code) to write most of the code; every change 
 - **Found:** Render logs: "Exited with status 1" right after Spring Boot started.
 - **Cause:** no `DATABASE_URL` yet, so the app fell back to localhost Postgres, which does not exist on Render.
 - **Fix:** Neon project in Singapore; the direct (non `-pooler`) connection string in `DATABASE_URL`.
+
+## 2026-12-22 (evening): delivery-partner app
+
+### Admin login said "invalid password" on Render
+- **Found:** the user's screenshots: right values in the Render dashboard, login still refused.
+- **Cause 1:** the deploy with the new values was still "In progress"; the old instance had no `ADMIN_PASSWORD`. **Cause 2:** the browser auto-filled a different email (an extra "s").
+- **Hardening:** `AuthService` now trims `ADMIN_EMAIL` / `ADMIN_PASSWORD`, because values pasted into a dashboard often carry an invisible space or newline.
+
+### AI was wrong: my own test expected 200 from the location ping
+- **Broke:** `RiderOnboardingTest` failed: "expected 200 but got 202".
+- **Cause:** the test, not the app: `POST /api/riders/{id}/location` answers `202 Accepted` (the ping is stored in Redis, nothing to return).
+- **Fix:** the test expects 202.
+
+### Existing test needed an update: demo bots are now marked `automated`
+- `DemoJourneyTest` made its own demo rider with `is_demo = true`; the automation now drives only `automated` riders, so the test sets both.
+
+### Flaky check: "pings do not write to Postgres"
+- **Found:** one full `mvn test` run failed `LocationTest.pingsDoNotWriteToPostgres` (31 commits seen, limit 25); the same test passed 3 runs in a row alone.
+- **Cause:** the test counts *all* commits in the test database (`pg_stat_database.xact_commit`) while 50 pings run; background workers from earlier test classes add read-only commits. The ping path itself has no SQL.
+- **Status:** known noisy check; if it fails again, measure only this connection's activity instead of the whole database.

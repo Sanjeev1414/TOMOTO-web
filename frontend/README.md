@@ -16,6 +16,7 @@ Free tier: the first request after a quiet period can take ~1 minute while Rende
 | Who | How |
 |-----|-----|
 | **Customer** | Any 10-digit mobile number -> "Send OTP". There is no SMS provider, so the demo OTP is shown on screen. The first login asks for name and delivery address. |
+| **Delivery partner** | "Deliver & earn" tab -> mobile + OTP -> vehicle form -> switch Online. Place an order from another browser to see an offer arrive. |
 | **Admin** | Not in this app: https://tomoto.onrender.com/admin (credentials are given to the organisers with the submission, not stored in a public repo). |
 
 Place an order from any restaurant: the demo restaurant and rider play their part automatically, so the order moves
@@ -34,6 +35,7 @@ from PLACED to DELIVERED on its own and you can watch the rider on the map.
 | Order history, PDF bill download | ✅ done | `customer/OrdersPage.jsx`, `customer/invoice.js` |
 | AI support chat (answers from real order data through tool calls) | ✅ done | `customer/HelpPage.jsx` (AI-written when the backend has `LLM_API_KEY`, template otherwise) |
 | Installable PWA, phone frame on desktop | ✅ done | `public/manifest.webmanifest`, `PhoneFrame.jsx` |
+| Delivery-partner app: rider tab on login, vehicle form, Online switch (location every 5 s: phone GPS in Bengaluru, demo GPS elsewhere), offers with a 30 s countdown, accept / skip, picked up / delivered, Navigate link | ✅ done | `rider/RiderApp.jsx`, `rider/RiderSetup.jsx`, `rider/RiderHome.jsx`, `rider/useLocationPings.js` |
 | Push notifications, real payment provider, real SMS | ❌ not done | out of scope for the brief |
 
 ## Run locally
